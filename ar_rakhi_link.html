@@ -1,0 +1,1721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1A060C">
+<title>Bandhan — Tie the Rakhi, Together</title>
+<style>
+/* ═══════════════════════════════════════════════════════════════════
+   DESIGN SYSTEM
+   ═══════════════════════════════════════════════════════════════════ */
+:root{
+  --lacquer:#1A060C; --lacquer-2:#2B0A14; --maroon:#5E1220; --maroon-lit:#7C1B2C;
+  --gold:#C9A227; --gold-lit:#F0CE6A; --gold-pale:#F7E4AE;
+  --marigold:#E8871E; --turmeric:#F2B33D; --vermillion:#C0392B;
+  --ivory:#FBF3E4; --ivory-dim:rgba(251,243,228,.66); --ivory-faint:rgba(251,243,228,.4);
+  --line:rgba(201,162,39,.28); --line-lit:rgba(240,206,106,.5);
+  --glass:rgba(28,9,15,.55);
+  --ok:#5FBF7F; --warn:#E8A33D; --bad:#E06A5A;
+  --r-lg:22px; --r-md:15px; --r-sm:11px;
+  --serif:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,'Times New Roman',serif;
+  --sans:'Segoe UI',system-ui,-apple-system,'Helvetica Neue',sans-serif;
+  --ease:cubic-bezier(.22,.61,.36,1);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;min-height:100%;}
+body{
+  background:var(--lacquer); color:var(--ivory); font-family:var(--sans);
+  font-size:15px; line-height:1.5; overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+#ambient{position:fixed;inset:0;z-index:0;pointer-events:none;}
+body::after{
+  content:'';position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.5;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 0'/></filter><rect width='140' height='140' filter='url(%23n)'/></svg>");
+  mix-blend-mode:overlay;
+}
+.shell{position:relative;z-index:2;max-width:500px;margin:0 auto;padding:24px 18px 48px;}
+
+/* ── Header ── */
+.mark{display:flex;align-items:center;justify-content:center;gap:11px;margin-bottom:16px;}
+.mark svg{width:26px;height:26px;filter:drop-shadow(0 0 10px rgba(240,206,106,.4));}
+.mark span{font-size:10.5px;letter-spacing:.32em;text-transform:uppercase;color:var(--gold-lit);opacity:.85;}
+h1{font-family:var(--serif);font-weight:400;font-size:clamp(30px,8.5vw,40px);line-height:1.08;
+  text-align:center;margin:0 0 10px;letter-spacing:-.015em;
+  background:linear-gradient(175deg,var(--ivory) 0%,var(--gold-pale) 55%,var(--gold) 100%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;}
+h1 em{font-style:italic;}
+.tagline{text-align:center;font-size:14px;color:var(--ivory-dim);margin:0 auto 28px;max-width:340px;line-height:1.6;}
+.rule{height:1px;margin:0 auto 26px;max-width:200px;
+  background:linear-gradient(90deg,transparent,var(--line-lit),transparent);}
+
+/* ── Cards & buttons ── */
+.card{background:var(--glass);border:1px solid var(--line);border-radius:var(--r-lg);
+  padding:20px;margin-bottom:14px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  box-shadow:0 18px 50px -22px rgba(0,0,0,.85), inset 0 1px 0 rgba(251,243,228,.06);}
+.card-title{font-family:var(--serif);font-size:17px;color:var(--gold-lit);margin:0 0 4px;}
+.card-sub{font-size:12.5px;color:var(--ivory-dim);margin:0 0 14px;line-height:1.55;}
+
+.mode{display:flex;align-items:center;gap:14px;width:100%;text-align:left;
+  background:linear-gradient(140deg,rgba(94,18,32,.42),rgba(26,6,12,.3));
+  border:1px solid var(--line);border-radius:var(--r-md);padding:15px 16px;margin-bottom:11px;
+  cursor:pointer;color:var(--ivory);font:inherit;transition:.22s var(--ease);position:relative;overflow:hidden;}
+.mode::before{content:'';position:absolute;inset:0;opacity:0;transition:.22s var(--ease);
+  background:linear-gradient(140deg,rgba(201,162,39,.16),transparent 60%);}
+.mode:hover{border-color:var(--line-lit);transform:translateY(-1px);}
+.mode:hover::before{opacity:1;}
+.mode:active{transform:scale(.985);}
+.mode .glyph{flex:0 0 42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:20px;
+  background:radial-gradient(circle at 32% 28%,rgba(240,206,106,.24),rgba(94,18,32,.5));
+  border:1px solid var(--line);position:relative;z-index:1;}
+.mode .body{flex:1;min-width:0;position:relative;z-index:1;}
+.mode b{display:block;font-weight:600;font-size:14.5px;color:var(--gold-lit);margin-bottom:2px;}
+.mode small{display:block;font-size:12px;color:var(--ivory-dim);line-height:1.45;}
+.mode .chev{opacity:.45;font-size:17px;position:relative;z-index:1;}
+.mode[data-featured]{border-color:var(--line-lit);
+  box-shadow:0 0 0 1px rgba(240,206,106,.1), 0 10px 34px -18px rgba(240,206,106,.55);}
+.pill{display:inline-block;font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;
+  padding:2px 7px;border-radius:999px;background:rgba(240,206,106,.16);color:var(--gold-lit);
+  border:1px solid var(--line-lit);margin-left:7px;vertical-align:1px;}
+
+button{font:inherit;cursor:pointer;border:none;}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
+  font-size:15px;font-weight:600;border-radius:var(--r-md);padding:14px 18px;margin-top:10px;
+  transition:.2s var(--ease);letter-spacing:.01em;}
+.btn:active{transform:scale(.978);}
+.btn:disabled{opacity:.42;cursor:not-allowed;transform:none;}
+.btn-gold{background:linear-gradient(150deg,var(--turmeric),var(--gold) 55%,#A8841C);
+  color:#2B0A14;box-shadow:0 10px 26px -12px rgba(240,206,106,.6), inset 0 1px 0 rgba(255,255,255,.34);}
+.btn-tie{background:linear-gradient(150deg,#D6452F,var(--vermillion) 50%,#8E2318);
+  color:var(--ivory);box-shadow:0 10px 28px -12px rgba(192,57,43,.75), inset 0 1px 0 rgba(255,255,255,.2);}
+.btn-ghost{background:rgba(251,243,228,.05);color:var(--gold-lit);border:1px solid var(--line);}
+.btn-ghost:hover{background:rgba(251,243,228,.09);border-color:var(--line-lit);}
+.btn.sm{width:auto;padding:10px 15px;font-size:13px;margin-top:0;}
+
+.linkrow{display:flex;gap:8px;margin-top:12px;}
+.linkrow input{flex:1;min-width:0;background:rgba(0,0,0,.38);border:1px solid var(--line);
+  border-radius:var(--r-sm);padding:11px 12px;color:var(--gold-pale);font-size:12px;
+  font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;}
+.linkrow input:focus{outline:none;border-color:var(--line-lit);}
+
+/* ── Stage ── */
+.stage{position:relative;border-radius:var(--r-lg);overflow:hidden;background:#0B0305;
+  border:1px solid var(--line);aspect-ratio:3/4;isolation:isolate;
+  box-shadow:0 26px 70px -30px #000, inset 0 1px 0 rgba(251,243,228,.05);}
+.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;}
+#stageVideo{object-fit:cover;z-index:1;}
+#stageVideo.mirror{transform:scaleX(-1);}
+#shadowCanvas{z-index:2;mix-blend-mode:multiply;pointer-events:none;}
+#glCanvas{z-index:3;pointer-events:none;}
+#fxCanvas{z-index:4;mix-blend-mode:screen;pointer-events:none;}
+#tapLayer{position:absolute;inset:0;z-index:5;cursor:crosshair;}
+#pipVideo{position:absolute;width:82px;height:110px;bottom:12px;right:12px;top:auto;left:auto;
+  inset:auto 12px 12px auto;border-radius:12px;border:1.5px solid var(--line-lit);z-index:7;
+  object-fit:cover;background:#0B0305;box-shadow:0 8px 22px -8px #000;transform:scaleX(-1);display:none;}
+#pipVideo.show{display:block;}
+
+.badge{position:absolute;top:12px;left:12px;z-index:8;display:flex;align-items:center;gap:6px;
+  background:rgba(11,3,5,.68);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1px solid var(--line);color:var(--gold-lit);font-size:10.5px;letter-spacing:.14em;
+  text-transform:uppercase;padding:6px 11px;border-radius:999px;}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--warn);box-shadow:0 0 8px currentColor;}
+.dot.live{background:var(--ok);animation:pulse 2s infinite;}
+.dot.err{background:var(--bad);}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+.hud{position:absolute;left:12px;right:12px;bottom:12px;z-index:8;
+  background:rgba(11,3,5,.72);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border:1px solid var(--line);border-radius:var(--r-md);padding:11px 13px;font-size:12.5px;
+  line-height:1.5;transition:.3s var(--ease);}
+.hud.narrow{right:104px;}
+.hud b{color:var(--gold-lit);font-weight:600;}
+.hud .why{display:block;margin-top:4px;font-size:11.5px;color:var(--ivory-faint);}
+
+/* ── Ritual progress ── */
+.ritual{position:absolute;top:12px;right:12px;z-index:9;display:none;align-items:center;gap:9px;
+  background:rgba(11,3,5,.72);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border:1px solid var(--line-lit);border-radius:999px;padding:6px 13px 6px 7px;}
+.ritual.show{display:flex;}
+.ritual svg{width:24px;height:24px;transform:rotate(-90deg);}
+.ritual .track{fill:none;stroke:rgba(240,206,106,.18);stroke-width:3;}
+.ritual .fill{fill:none;stroke:var(--gold-lit);stroke-width:3;stroke-linecap:round;
+  stroke-dasharray:62.83;stroke-dashoffset:62.83;transition:stroke-dashoffset .12s linear;}
+.ritual span{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold-lit);white-space:nowrap;}
+
+/* ── Celebration ── */
+.celebration{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;
+  flex-direction:column;text-align:center;padding:26px;
+  background:radial-gradient(ellipse at 50% 34%,rgba(94,18,32,.9),rgba(11,3,5,.95));
+  backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);}
+.celebration.show{display:flex;animation:fade .5s var(--ease);}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.celebration h2{font-family:var(--serif);font-weight:400;color:var(--gold-lit);font-size:29px;margin:14px 0 8px;}
+.celebration p{font-size:13.5px;max-width:320px;line-height:1.65;color:var(--ivory-dim);margin:0;}
+#photoPreview{display:none;max-width:230px;width:100%;border-radius:14px;
+  border:1px solid var(--line-lit);margin-top:18px;box-shadow:0 20px 50px -20px #000;}
+.cel-actions{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap;justify-content:center;}
+.cel-actions .btn{margin-top:0;width:auto;}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;color:var(--gold-lit);
+  background:rgba(240,206,106,.1);padding:1px 5px;border-radius:4px;}
+#confettiCanvas{position:fixed;inset:0;z-index:59;pointer-events:none;display:none;}
+#confettiCanvas.show{display:block;}
+
+/* ── Toasts & diagnostics ── */
+#toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:80;
+  display:flex;flex-direction:column;gap:8px;width:min(430px,calc(100vw - 28px));pointer-events:none;}
+.toast{background:rgba(20,6,10,.94);border:1px solid var(--line);border-left:3px solid var(--warn);
+  border-radius:var(--r-sm);padding:11px 14px;font-size:12.5px;line-height:1.5;
+  box-shadow:0 14px 36px -14px #000;animation:rise .35s var(--ease);pointer-events:auto;}
+.toast.bad{border-left-color:var(--bad);} .toast.ok{border-left-color:var(--ok);}
+.toast b{display:block;color:var(--gold-lit);margin-bottom:2px;font-size:13px;}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+.diag-btn{position:fixed;right:14px;bottom:14px;z-index:70;width:38px;height:38px;border-radius:50%;
+  background:rgba(20,6,10,.88);border:1px solid var(--line);color:var(--gold-lit);font-size:15px;
+  display:grid;place-items:center;backdrop-filter:blur(10px);}
+.diag{position:fixed;inset:auto 0 0 0;z-index:71;transform:translateY(101%);transition:.35s var(--ease);
+  background:rgba(14,4,8,.97);border-top:1px solid var(--line-lit);padding:18px 18px 26px;
+  max-height:72vh;overflow:auto;}
+.diag.show{transform:none;}
+.diag h3{font-family:var(--serif);font-size:16px;color:var(--gold-lit);margin:0 0 12px;}
+.diag table{width:100%;border-collapse:collapse;font-size:12.5px;}
+.diag td{padding:6px 0;border-bottom:1px solid rgba(201,162,39,.13);vertical-align:top;}
+.diag td:first-child{color:var(--ivory-faint);width:44%;}
+.diag td:last-child{text-align:right;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;}
+.s-ok{color:var(--ok)} .s-warn{color:var(--warn)} .s-bad{color:var(--bad)} .s-dim{color:var(--ivory-faint)}
+#diagLog{margin-top:12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;
+  color:var(--ivory-faint);max-height:150px;overflow:auto;white-space:pre-wrap;line-height:1.55;}
+
+.note{font-size:11.5px;color:var(--ivory-faint);text-align:center;line-height:1.6;margin-top:18px;}
+.note a{color:var(--gold);text-decoration:none;border-bottom:1px solid var(--line);}
+.hidden{display:none !important;}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms !important;transition-duration:.01ms !important;}}
+</style>
+</head>
+<body>
+
+<canvas id="ambient"></canvas>
+
+<div class="shell">
+  <div class="mark">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" style="color:var(--gold-lit)">
+      <circle cx="12" cy="12" r="4.2"/><circle cx="12" cy="12" r="7.6" stroke-dasharray="1.4 2.6"/>
+      <path d="M12 4.4V1M12 23v-3.4M4.4 12H1M23 12h-3.4"/>
+    </svg>
+    <span>Raksha Bandhan</span>
+  </div>
+
+  <h1>Tie the Rakhi,<br><em>Together</em></h1>
+  <p class="tagline">A thread wound in real time, across any distance — and a rakhi that stays on the wrist as it moves.</p>
+  <div class="rule"></div>
+
+  <!-- ══ LANDING ══ -->
+  <div id="viewLanding">
+    <div class="card">
+      <button class="mode" id="modeSolo" data-featured>
+        <span class="glyph">🪷</span>
+        <span class="body"><b>Try it on myself <span class="pill">No partner needed</span></b>
+        <small>Your camera only. Winds the thread onto your own wrist — the fastest way to see it working.</small></span>
+        <span class="chev">›</span>
+      </button>
+      <button class="mode" id="modeHost">
+        <span class="glyph">🧿</span>
+        <span class="body"><b>Create a room — I'm tying</b>
+        <small>Generates one invite link. You see their wrist, you wind the thread.</small></span>
+        <span class="chev">›</span>
+      </button>
+      <div class="mode" id="modeJoin" style="display:none;cursor:default">
+        <span class="glyph">✨</span>
+        <span class="body"><b>You've been invited</b>
+        <small>Joining the room — hold your wrist toward the camera.</small></span>
+      </div>
+    </div>
+    <p class="note" id="landingNote"></p>
+  </div>
+
+  <!-- ══ INVITE ══ -->
+  <div id="viewInvite" class="card hidden">
+    <h2 class="card-title">Send this to your sibling</h2>
+    <p class="card-sub">One link, one room. It opens straight into the live view.</p>
+    <div class="linkrow">
+      <input id="inviteLink" readonly placeholder="Creating room…">
+      <button class="btn btn-gold sm" id="copyBtn">Copy</button>
+    </div>
+    <p class="card-sub" id="hostWait" style="margin:14px 0 0">Waiting for them to open the link…</p>
+    <button class="btn btn-ghost" id="cancelHost">Back</button>
+  </div>
+
+  <!-- ══ STAGE ══ -->
+  <div id="viewStage" class="hidden">
+    <div class="stage" id="stage">
+      <video id="stageVideo" autoplay playsinline muted></video>
+      <canvas id="shadowCanvas"></canvas>
+      <canvas id="glCanvas"></canvas>
+      <canvas id="fxCanvas"></canvas>
+      <div id="tapLayer"></div>
+      <video id="pipVideo" autoplay playsinline muted></video>
+      <div class="badge"><span class="dot" id="dot"></span><span id="badgeText">Connecting</span></div>
+      <div class="ritual" id="ritual">
+        <svg viewBox="0 0 24 24"><circle class="track" cx="12" cy="12" r="10"/><circle class="fill" id="ritualFill" cx="12" cy="12" r="10"/></svg>
+        <span id="ritualLabel">Invoking</span>
+      </div>
+      <div class="hud" id="hud">Preparing the ritual…</div>
+    </div>
+    <button class="btn btn-tie hidden" id="tieBtn">Wind the Rakhi</button>
+    <button class="btn btn-ghost hidden" id="manualBtn">Wrist not detected — place it by tapping</button>
+    <button class="btn btn-ghost" id="exitBtn">Leave</button>
+    <p class="note" id="stageNote"></p>
+  </div>
+</div>
+
+<!-- ══ CELEBRATION ══ -->
+<div class="celebration" id="celebration">
+  <div style="font-size:46px;line-height:1">🪢</div>
+  <h2>The Rakhi is Tied</h2>
+  <p>The thread has crossed the distance. A blessed Raksha Bandhan to you both.</p>
+  <img id="photoPreview" alt="Your rakhi moment">
+  <div class="cel-actions">
+    <a class="btn btn-gold" id="savePhotoBtn" download="rakhi-moment.png" style="text-decoration:none">Save the photo</a>
+    <button class="btn btn-ghost" id="celClose">Done</button>
+  </div>
+</div>
+<canvas id="confettiCanvas"></canvas>
+<canvas id="captureCanvas" class="hidden"></canvas>
+
+<div id="toasts"></div>
+<button class="diag-btn" id="diagBtn" title="Diagnostics">◍</button>
+<div class="diag" id="diag">
+  <h3>Diagnostics</h3>
+  <table id="diagTable"></table>
+  <div id="diagLog"></div>
+  <button class="btn btn-ghost" id="diagClose" style="margin-top:14px">Close</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1.1675465747/selfie_segmentation.js" crossorigin="anonymous"></script>
+
+<script>
+"use strict";
+(function(){
+/* ═══════════════════════════════════════════════════════════════════════════
+   0 · BOOT, DIAGNOSTICS, SAFETY NET
+   Nothing here is allowed to white-screen the page. Every failure becomes a
+   readable message plus a fallback path.
+   ═══════════════════════════════════════════════════════════════════════════ */
+const LOG = [];
+const DIAG = {
+  webgl:'…', model:'…', tracking:'…', camera:'…', peer:'—', mode:'—',
+  fps:'—', wrist:'—', band:'—', tris:'—'
+};
+function log(m){
+  const line = new Date().toLocaleTimeString() + '  ' + m;
+  LOG.push(line); if (LOG.length > 220) LOG.shift();
+  const el = document.getElementById('diagLog');
+  if (el){ el.textContent = LOG.slice(-60).join('\n'); el.scrollTop = el.scrollHeight; }
+  if (window.console) console.log('[rakhi] ' + m);
+}
+function toast(title, body, kind){
+  const host = document.getElementById('toasts'); if (!host) return;
+  const t = document.createElement('div');
+  t.className = 'toast' + (kind ? ' ' + kind : '');
+  t.innerHTML = '<b></b><span></span>';
+  t.firstChild.textContent = title; t.lastChild.textContent = body || '';
+  host.appendChild(t);
+  setTimeout(()=>{ t.style.transition='opacity .4s'; t.style.opacity='0';
+                   setTimeout(()=>t.remove(), 420); }, kind === 'bad' ? 9000 : 5600);
+  log('TOAST ' + title + (body ? ' — ' + body : ''));
+}
+window.addEventListener('error', e => {
+  log('ERROR ' + (e.message||'?') + ' @ ' + (e.filename||'?') + ':' + (e.lineno||0));
+});
+window.addEventListener('unhandledrejection', e => {
+  log('REJECT ' + ((e.reason && (e.reason.message || e.reason)) || '?'));
+});
+
+const $ = id => document.getElementById(id);
+const els = {};
+['ambient','viewLanding','viewInvite','viewStage','modeSolo','modeHost','modeJoin','landingNote',
+ 'inviteLink','copyBtn','hostWait','cancelHost','stage','stageVideo','shadowCanvas','glCanvas',
+ 'fxCanvas','tapLayer','pipVideo','dot','badgeText','ritual','ritualFill','ritualLabel','hud',
+ 'tieBtn','manualBtn','exitBtn','stageNote','celebration','photoPreview','savePhotoBtn','celClose',
+ 'confettiCanvas','captureCanvas','diagBtn','diag','diagTable','diagClose'
+].forEach(k => els[k] = $(k));
+
+function renderDiag(){
+  const rows = [
+    ['Mode', DIAG.mode], ['WebGL renderer', DIAG.webgl], ['Rakhi model', DIAG.model],
+    ['Hand tracking', DIAG.tracking], ['Camera', DIAG.camera], ['Room / peer', DIAG.peer],
+    ['Wrist lock', DIAG.wrist], ['Band radius', DIAG.band], ['Scene triangles', DIAG.tris],
+    ['Render', DIAG.fps],
+    ['Secure context', window.isSecureContext ? 'yes' : 'NO — camera blocked'],
+    ['Origin', location.protocol + '//' + (location.host || '(file)')]
+  ];
+  els.diagTable.innerHTML = rows.map(([k,v]) => {
+    const s = String(v);
+    const cls = /^(ok|yes|loaded|live|active|locked)/i.test(s) ? 's-ok'
+              : /(NO|fail|error|denied|unavailable|blocked|missing)/i.test(s) ? 's-bad'
+              : /(fallback|manual|waiting|…|searching)/i.test(s) ? 's-warn' : 's-dim';
+    return '<tr><td>' + k + '</td><td class="' + cls + '">' +
+           s.replace(/[<>&]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[c])) + '</td></tr>';
+  }).join('');
+}
+els.diagBtn.onclick = () => { renderDiag(); els.diag.classList.toggle('show'); };
+els.diagClose.onclick = () => els.diag.classList.remove('show');
+setInterval(() => { if (els.diag.classList.contains('show')) renderDiag(); }, 700);
+
+/* ── Library availability ─────────────────────────────────────────────── */
+const HAS = {
+  three:   typeof THREE !== 'undefined',
+  gltf:    typeof THREE !== 'undefined' && typeof THREE.GLTFLoader !== 'undefined',
+  peer:    typeof Peer  !== 'undefined',
+  hands:   typeof Hands !== 'undefined',
+  seg:     typeof SelfieSegmentation !== 'undefined'
+};
+log('libs three=' + HAS.three + ' gltf=' + HAS.gltf + ' peer=' + HAS.peer +
+    ' hands=' + HAS.hands + ' seg=' + HAS.seg);
+/* Every allocation below this point touches THREE. If the library did not
+   arrive, stop here with a readable explanation instead of throwing a wall of
+   ReferenceErrors and leaving a blank page. */
+if (!HAS.three){
+  DIAG.webgl = 'three.js failed to load';
+  els.viewLanding.innerHTML =
+    '<div class="card"><h2 class="card-title">The 3D library did not load</h2>' +
+    '<p class="card-sub">This page needs three.js, which is fetched from a CDN the first time you open it. ' +
+    'The request did not complete — usually no internet, or a network that blocks jsdelivr.net.</p>' +
+    '<button class="btn btn-gold" onclick="location.reload()">Try again</button></div>';
+  renderDiag();
+  log('halted: three.js absent');
+  return;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   1 · MATH HELPERS
+   ═══════════════════════════════════════════════════════════════════════════ */
+const TAU = Math.PI * 2;
+const clamp  = (v,a,b) => v < a ? a : v > b ? b : v;
+const lerp   = (a,b,t) => a + (b - a) * t;
+const invLerp= (a,b,v) => (v - a) / (b - a || 1);
+const smoothstep   = t => { t = clamp(t,0,1); return t*t*(3 - 2*t); };
+const smootherstep = t => { t = clamp(t,0,1); return t*t*t*(t*(t*6 - 15) + 10); };
+function easeOutBack(t, s){ s = s === undefined ? 1.52 : s; t = clamp(t,0,1);
+  return 1 + (s+1)*Math.pow(t-1,3) + s*Math.pow(t-1,2); }
+function easeOutCubic(t){ t = clamp(t,0,1); return 1 - Math.pow(1-t,3); }
+function easeInOutSine(t){ return -(Math.cos(Math.PI*clamp(t,0,1)) - 1) / 2; }
+// framerate-independent exponential smoothing: tau = seconds to close ~63%
+const expo = (dt, tau) => 1 - Math.exp(-dt / Math.max(tau, 1e-4));
+
+/** One Euro filter — low lag while moving, strong smoothing while still.
+ *  This is what keeps the rakhi glued to a hand that is being shaken. */
+function OneEuro(minCutoff, beta, dCutoff){
+  let xPrev = null, dxPrev = 0, tPrev = 0;
+  const alpha = (cut, dt) => { const r = TAU * cut * dt; return r / (r + 1); };
+  return {
+    reset(){ xPrev = null; dxPrev = 0; },
+    filter(x, t){
+      if (xPrev === null || !(t > tPrev)){ xPrev = x; tPrev = t; dxPrev = 0; return x; }
+      const dt = clamp(t - tPrev, 1/240, 0.25); tPrev = t;
+      const dx = (x - xPrev) / dt;
+      dxPrev = dxPrev + alpha(dCutoff, dt) * (dx - dxPrev);
+      const cut = minCutoff + beta * Math.abs(dxPrev);
+      xPrev = xPrev + alpha(cut, dt) * (x - xPrev);
+      return xPrev;
+    }
+  };
+}
+function Vec3Euro(minCutoff, beta, dCutoff){
+  const f = [OneEuro(minCutoff,beta,dCutoff), OneEuro(minCutoff,beta,dCutoff), OneEuro(minCutoff,beta,dCutoff)];
+  return { reset(){ f.forEach(o=>o.reset()); },
+           filter(v, t){ v.x = f[0].filter(v.x,t); v.y = f[1].filter(v.y,t); v.z = f[2].filter(v.z,t); return v; } };
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   2 · THE GLB — measured facts about object_0.glb
+   Derived by parsing the file directly; every number below is real.
+   ═══════════════════════════════════════════════════════════════════════════ */
+const RAKHI_MODEL_URL = './object_0.glb';
+
+const MODEL = {
+  discR:     0.277,   // radius of the decorated disc, in the model's XZ plane
+  discEdgeZ: 0.290,   // |z| where the disc ends and the thread stubs begin
+  tipZ:      0.4977,  // |z| of the thread-stub tips — the attachment points
+  stubR:     0.021,   // cord radius of those stubs
+  halfThick: 0.051,   // max |y| — the disc's dome height
+  // +Y is the decorated face (verified by render); ±Z carries the thread stubs.
+};
+
+/* All rig geometry is authored on a UNIT band (radius = 1), then the whole
+   root is uniformly scaled to the wrist's pixel radius each frame. Nothing is
+   ever rebuilt at runtime. */
+const RIG = {
+  scaleK:   1.754,                    // model units → unit-band units
+  get tipTheta(){ return MODEL.tipZ * this.scaleK; },   // 0.873 rad ≈ 50°
+  get threadR(){ return MODEL.stubR * this.scaleK; },   // 0.0368 — matches the stub exactly
+  // Clears the disc's inner face over the cord's fattest point, which sits at
+  // θ≈0 — directly beneath the pendant. 0.175 leaves ~0.02 of daylight.
+  lift:     0.175,
+  axialA:   0.19,                     // half the helix's travel along the forearm
+  get tilt(){ return this.axialA / this.tipTheta; },    // pendant tilt that matches the helix
+  wraps:    2,                        // extra full turns between the two stub tips
+  twists:   38,                       // cord twists over the whole wrap
+  taperMid: 1.75,                     // cord swells away from the joins
+  segs:     420, radial: 6
+};
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   3 · RITUAL TIMELINE (seconds)
+   ═══════════════════════════════════════════════════════════════════════════ */
+const T = { invoke:[0,.35], wrap:[.35,2.25], cinch:[2.25,2.80], bloom:[2.80,3.70], settle:[3.70,4.20] };
+const T_END = T.settle[1];
+const T_RELEASE = [T.bloom[1] - 0.25, T.bloom[1] + 0.2];   // spare thread starts to hang
+const PHASE_LABEL = [[T.invoke,'Invoking'],[T.wrap,'Winding'],[T.cinch,'Tying'],[T.bloom,'Blessing'],[T.settle,'Blessed']];
+const seg = (t, r) => clamp(invLerp(r[0], r[1], t), 0, 1);
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   4 · THREE.JS SCENE
+   ═══════════════════════════════════════════════════════════════════════════ */
+let renderer, scene, camera, rakhiRoot, pendantGroup, bandGroup, tailGroup, sparkles, halo;
+let strands = [], bindings = [], tails = [], glowLight;
+let sceneReady = false, contextLost = false;
+
+function initThree(){
+  if (renderer || !HAS.three) return sceneReady;
+  try {
+    renderer = new THREE.WebGLRenderer({
+      canvas: els.glCanvas, alpha:true, antialias:true,
+      preserveDrawingBuffer:true, powerPreference:'high-performance'
+    });
+  } catch(e){
+    DIAG.webgl = 'unavailable';
+    toast('3D not available', 'Your browser blocked WebGL. The ritual still runs with 2D effects.', 'bad');
+    log('WebGL init failed: ' + e.message);
+    return false;
+  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.08;
+
+  try {
+    const gl = renderer.getContext();
+    const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    DIAG.webgl = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)).slice(0,44) : 'ok';
+  } catch(e){ DIAG.webgl = 'ok'; }
+
+  els.glCanvas.addEventListener('webglcontextlost', e => {
+    e.preventDefault(); contextLost = true; DIAG.webgl = 'context lost';
+    toast('Graphics context lost', 'Recovering automatically…', 'bad');
+  });
+  els.glCanvas.addEventListener('webglcontextrestored', () => {
+    contextLost = false; DIAG.webgl = 'restored'; toast('Graphics recovered', '', 'ok');
+  });
+
+  scene  = new THREE.Scene();
+  camera = new THREE.OrthographicCamera(-1,1,1,-1, -4000, 4000);
+  camera.position.set(0,0,1200); camera.lookAt(0,0,0);
+
+  scene.add(new THREE.HemisphereLight(0xFFE9C8, 0x2A0810, 0.62));
+  const key  = new THREE.DirectionalLight(0xFFF0D6, 1.35); key.position.set(-0.45,0.8,1);
+  const fill = new THREE.DirectionalLight(0x9CC4FF, 0.34); fill.position.set(0.7,-0.3,0.6);
+  const rim  = new THREE.DirectionalLight(0xFFB255, 0.6);  rim.position.set(0.2,0.5,-1);
+  scene.add(key, fill, rim);
+  glowLight = new THREE.PointLight(0xF0CE6A, 0, 900, 2); scene.add(glowLight);
+
+  scene.environment = buildEnvironment();
+
+  rakhiRoot = new THREE.Group(); rakhiRoot.visible = false; scene.add(rakhiRoot);
+  bandGroup    = new THREE.Group(); rakhiRoot.add(bandGroup);
+  pendantGroup = new THREE.Group(); rakhiRoot.add(pendantGroup);
+  tailGroup    = new THREE.Group(); scene.add(tailGroup);   // world-space physics
+
+  buildBand();
+  buildBindings();
+  buildHalo();
+  buildSparkles();
+  buildTails();
+  loadPendant();
+
+  resizeStage();
+  sceneReady = true;
+  log('three.js scene ready');
+  return true;
+}
+
+/** A tiny procedural studio environment. Without this the GLB's default
+ *  metallicFactor of 1.0 would render the rakhi almost black. */
+function buildEnvironment(){
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+  const g = c.getContext('2d');
+  const sky = g.createLinearGradient(0,0,0,256);
+  sky.addColorStop(0,'#FFE3B0'); sky.addColorStop(.42,'#8A4A38');
+  sky.addColorStop(.55,'#3A1018'); sky.addColorStop(1,'#0C0406');
+  g.fillStyle = sky; g.fillRect(0,0,512,256);
+  // warm key + cool rim as soft bright bands, so gold catches real highlights
+  const blob = (x,y,r,col) => { const rg = g.createRadialGradient(x,y,0,x,y,r);
+    rg.addColorStop(0,col); rg.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle = rg;
+    g.fillRect(x-r,y-r,r*2,r*2); };
+  blob(120, 62, 96, 'rgba(255,246,222,.98)');
+  blob(392, 88, 74, 'rgba(150,190,255,.5)');
+  blob(268,178, 118,'rgba(226,120,44,.42)');
+  const tex = new THREE.CanvasTexture(c);
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  tex.encoding = THREE.sRGBEncoding;
+  try {
+    const pmrem = new THREE.PMREMGenerator(renderer); pmrem.compileEquirectangularShader();
+    const env = pmrem.fromEquirectangular(tex).texture;
+    pmrem.dispose(); tex.dispose();
+    return env;
+  } catch(e){ log('PMREM unavailable, using raw env: ' + e.message); return tex; }
+}
+
+/* ── 4a · The wound thread ────────────────────────────────────────────────
+   Three strands twisted into one cord, following a helix that begins at one
+   of the model's thread-stub tips and ends exactly at the other.            */
+const SWEEP = 2 * RIG.tipTheta + TAU * RIG.wraps;   // total angle travelled
+
+class StrandCurve extends THREE.Curve {
+  constructor(phase){ super(); this.phase = phase; this.arcLengthDivisions = 900; }
+  getPoint(u, target){
+    const p = target || new THREE.Vector3();
+    const th = RIG.tipTheta - u * SWEEP;                 // +tipTheta → −tipTheta (mod 2π)
+    const ax = RIG.axialA - u * 2 * RIG.axialA;          // +A → −A along the forearm
+    // spine of the cord, on the unit band
+    const sx = Math.sin(th), sy = Math.cos(th);
+    // local frame: radial (outward), axial, tangent
+    const env  = this.getEnvelope(u);
+    const orb  = env * 0.45;                     // strand orbit; tube radius is 0.55·env
+    const b    = this.phase + u * TAU * RIG.twists;
+    // radial unit = (sin th, cos th, 0); axial unit = (0,0,1)
+    const cb = Math.cos(b) * orb, sb = Math.sin(b) * orb;
+    return p.set(sx * (1 + cb), sy * (1 + cb), ax + sb);
+  }
+  getEnvelope(u){ return RIG.threadR * lerp(1, RIG.taperMid, Math.pow(Math.sin(Math.PI*u), 0.6)); }
+}
+
+function threadTexture(){
+  const c = document.createElement('canvas'); c.width = 128; c.height = 32;
+  const g = c.getContext('2d');
+  const base = g.createLinearGradient(0,0,0,32);
+  base.addColorStop(0,'#8E1A16'); base.addColorStop(.5,'#D8412C'); base.addColorStop(1,'#7A1512');
+  g.fillStyle = base; g.fillRect(0,0,128,32);
+  g.strokeStyle = 'rgba(240,206,106,.85)'; g.lineWidth = 3.5;
+  for (let i=-32; i<160; i+=13){ g.beginPath(); g.moveTo(i,-2); g.lineTo(i+22,34); g.stroke(); }
+  g.strokeStyle = 'rgba(255,236,180,.35)'; g.lineWidth = 1.2;
+  for (let i=-32; i<160; i+=13){ g.beginPath(); g.moveTo(i+5,-2); g.lineTo(i+27,34); g.stroke(); }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(26,1); t.encoding = THREE.sRGBEncoding;
+  return t;
+}
+
+function buildBand(){
+  const detail = (navigator.hardwareConcurrency || 4) <= 4 ? 0.62 : 1;
+  const segs = Math.round(RIG.segs * detail);
+  const mat = new THREE.MeshStandardMaterial({
+    map: threadTexture(), metalness:0.28, roughness:0.52,
+    emissive:0x3A0A06, emissiveIntensity:0.28
+  });
+  for (let s = 0; s < 3; s++){
+    const curve = new StrandCurve(s * TAU / 3);
+    const geo = new THREE.TubeGeometry(curve, segs, 1, RIG.radial, false);
+    // TubeGeometry takes a constant radius; re-project each ring so the cord
+    // tapers into the model's stubs at both ends.
+    const pos = geo.attributes.position, spine = new THREE.Vector3(), v = new THREE.Vector3();
+    for (let i = 0; i <= segs; i++){
+      const u = i / segs;
+      curve.getPointAt(u, spine);
+      const r = curve.getEnvelope(u) * 0.55;
+      for (let j = 0; j <= RIG.radial; j++){
+        const k = i * (RIG.radial + 1) + j;
+        v.fromBufferAttribute(pos, k).sub(spine).multiplyScalar(r).add(spine);
+        pos.setXYZ(k, v.x, v.y, v.z);
+      }
+    }
+    pos.needsUpdate = true; geo.computeVertexNormals(); geo.computeBoundingSphere();
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.userData.total = segs * RIG.radial * 6;
+    mesh.userData.ring  = RIG.radial * 6;
+    geo.setDrawRange(0, 0);
+    bandGroup.add(mesh); strands.push(mesh);
+  }
+  log('band built: 3 strands × ' + segs + ' segments, sweep ' + SWEEP.toFixed(2) + ' rad');
+}
+
+/** Small gold bindings at the two junctions where the wound thread meets the
+ *  model's own stubs — this is what reads as "the thread is tied to it". */
+function buildBindings(){
+  const mat = new THREE.MeshStandardMaterial({ color:0xE0BC58, metalness:0.92, roughness:0.24,
+    emissive:0x4A3408, emissiveIntensity:0.3 });
+  for (const sign of [1,-1]){
+    const g = new THREE.TorusGeometry(RIG.threadR * 1.85, RIG.threadR * 0.62, 8, 22);
+    const m = new THREE.Mesh(g, mat);
+    const th = sign * RIG.tipTheta;
+    m.position.set(Math.sin(th), Math.cos(th), sign * RIG.axialA);
+    // torus hole must point along the cord: rotate its +Z onto the tangent
+    const tangent = new THREE.Vector3(Math.cos(th), -Math.sin(th), 0).multiplyScalar(-sign).normalize();
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1), tangent);
+    m.scale.setScalar(0.001);
+    bandGroup.add(m); bindings.push(m);
+  }
+}
+
+/* ── 4b · The pendant: your GLB, bent onto the band ─────────────────────── */
+
+/** Wraps a flat model around the unit band.
+ *  model +Z  → arc length around the wrist   (its thread stubs follow the band)
+ *  model +Y  → radially outward              (decorated face toward the viewer)
+ *  model +X  → along the forearm             (plus a shear matching the helix) */
+function bendOntoBand(geometry){
+  const s = RIG.scaleK;
+  const tipZ = MODEL.tipZ * s, edgeZ = MODEL.discEdgeZ * s;
+  const pos = geometry.attributes.position;
+  for (let i = 0; i < pos.count; i++){
+    const mx = pos.getX(i) * s, my = pos.getY(i) * s, mz = pos.getZ(i) * s;
+    // lift the disc clear of the thread, easing to zero at the stub tips so
+    // they land exactly on the band
+    const tl   = clamp((tipZ - Math.abs(mz)) / (tipZ - edgeZ), 0, 1);
+    const rho  = 1 + RIG.lift * smootherstep(tl) + my;
+    const th   = mz;                       // unit band ⇒ arc length = angle
+    const ax   = mx + RIG.tilt * mz;
+    pos.setXYZ(i, rho * Math.sin(th), rho * Math.cos(th), ax);
+  }
+  pos.needsUpdate = true;
+  geometry.computeVertexNormals();         // the GLB ships without normals
+  geometry.computeBoundingSphere();
+}
+
+function fitPendant(obj){
+  pendantGroup.add(obj);
+  pendantGroup.scale.setScalar(0.0001);
+  pendantGroup.visible = false;
+}
+
+function loadPendant(){
+  if (!HAS.gltf){ DIAG.model = 'loader missing — using fallback'; fitPendant(fallbackPendant()); return; }
+  const loader = new THREE.GLTFLoader();
+  DIAG.model = 'loading…';
+  log('loading ' + RAKHI_MODEL_URL);
+  loader.load(RAKHI_MODEL_URL,
+    gltf => {
+      try {
+        const root = gltf.scene;
+        root.updateMatrixWorld(true);
+        let tris = 0;
+        const parts = [];
+        root.traverse(o => {
+          if (!o.isMesh) return;
+          const geo = o.geometry.clone();
+          geo.applyMatrix4(o.matrixWorld);         // bake the node transform
+          bendOntoBand(geo);
+          const src = Array.isArray(o.material) ? o.material[0] : o.material;
+          const mat = new THREE.MeshStandardMaterial({
+            map: src && src.map ? src.map : null,
+            color: 0xffffff,
+            // The file declares roughness 1.0 and inherits metalness 1.0 —
+            // that combination renders black. These are the corrected values.
+            metalness: 0.22,
+            roughness: 0.44,
+            envMapIntensity: 1.15,
+            emissive: 0x3A1206, emissiveIntensity: 0.16,
+            side: THREE.DoubleSide,
+            flatShading: false
+          });
+          if (mat.map) mat.map.encoding = THREE.sRGBEncoding;
+          parts.push(new THREE.Mesh(geo, mat));
+          const idx = geo.index;
+          tris += (idx ? idx.count : geo.attributes.position.count) / 3;
+        });
+        if (!parts.length) throw new Error('GLB contained no meshes');
+        const g = new THREE.Group(); parts.forEach(p => g.add(p));
+        fitPendant(g);
+        DIAG.model = 'loaded (' + Math.round(tris) + ' tris)';
+        DIAG.tris = Math.round(tris + strands.length * RIG.segs * RIG.radial * 2);
+        log('pendant ready, ' + Math.round(tris) + ' triangles, bent onto band');
+      } catch(e){
+        log('GLB post-process failed: ' + e.message);
+        DIAG.model = 'fallback (' + e.message + ')';
+        fitPendant(fallbackPendant());
+        toast('Using the woven fallback rakhi', 'The model loaded but could not be prepared.', 'warn');
+      }
+    },
+    p => { if (p && p.total) DIAG.model = 'loading ' + Math.round(p.loaded/p.total*100) + '%'; },
+    err => {
+      const fileMode = location.protocol === 'file:';
+      DIAG.model = 'fallback — ' + (fileMode ? 'blocked by file://' : 'load failed');
+      log('GLB load failed: ' + (err && err.message ? err.message : 'network/CORS'));
+      fitPendant(fallbackPendant());
+      toast(
+        fileMode ? 'Serve the folder to load your rakhi model' : 'Rakhi model could not be loaded',
+        fileMode ? 'Browsers block file:// reads of object_0.glb. Run "python server.py" and open localhost:8000.'
+                 : 'Check that object_0.glb sits next to this page. A woven rakhi is being used meanwhile.',
+        'warn'
+      );
+    }
+  );
+}
+
+/** A hand-built mandala rakhi, used only if the GLB cannot load. Bent through
+ *  the same function, so the thread still attaches correctly. */
+function fallbackPendant(){
+  const g = new THREE.Group();
+  const gold = new THREE.MeshStandardMaterial({ color:0xD9B341, metalness:0.9, roughness:0.24,
+    emissive:0x4A3308, emissiveIntensity:0.28, side:THREE.DoubleSide });
+  const red  = new THREE.MeshStandardMaterial({ color:0xC0392B, metalness:0.2, roughness:0.44,
+    emissive:0x4A0D06, emissiveIntensity:0.3, side:THREE.DoubleSide });
+  const gem  = new THREE.MeshStandardMaterial({ color:0x2FA8B8, metalness:0.35, roughness:0.1,
+    emissive:0x0A4650, emissiveIntensity:0.5, side:THREE.DoubleSide });
+  const add = (geo, mat, fn) => { const m = new THREE.Mesh(geo, mat); if (fn) fn(m);
+    bendOntoBand(m.geometry); g.add(m); return m; };
+  const R = MODEL.discR;
+  // CylinderGeometry's axis is already +Y, which is the face normal we want —
+  // it must NOT be rotated. The tori lie in XY and do need rotating into XZ.
+  add(new THREE.CylinderGeometry(R, R, 0.035, 40), red, null);
+  add(new THREE.TorusGeometry(R*0.96, 0.032, 10, 44), gold, m => m.geometry.rotateX(Math.PI/2));
+  add(new THREE.TorusGeometry(R*0.44, 0.028, 10, 34), gold, m => m.geometry.rotateX(Math.PI/2));
+  for (let i = 0; i < 12; i++){
+    const a = i * TAU / 12, rr = R * 0.7;
+    add(new THREE.SphereGeometry(0.045, 12, 10), i % 2 ? gold : gem,
+        m => m.geometry.translate(Math.cos(a)*rr, 0.03, Math.sin(a)*rr));
+  }
+  add(new THREE.SphereGeometry(0.085, 18, 14), gem, m => m.geometry.scale(1,0.6,1).translate(0,0.045,0));
+  for (const sign of [1,-1]){
+    add(new THREE.CylinderGeometry(MODEL.stubR, MODEL.stubR, MODEL.tipZ - MODEL.discEdgeZ + 0.02, 8),
+        red, m => m.geometry.rotateX(Math.PI/2).translate(0,0, sign * (MODEL.discEdgeZ + (MODEL.tipZ-MODEL.discEdgeZ)/2)));
+    add(new THREE.SphereGeometry(0.036, 12, 10), red, m => m.geometry.translate(0,0, sign * MODEL.tipZ * 0.96));
+  }
+  DIAG.tris = 'fallback rakhi';
+  return g;
+}
+
+/* ── 4c · Halo, sparkles, tails ──────────────────────────────────────────── */
+function radialSprite(inner, outer){
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'); const rg = g.createRadialGradient(64,64,0,64,64,64);
+  rg.addColorStop(0, inner); rg.addColorStop(.45, outer); rg.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle = rg; g.fillRect(0,0,128,128);
+  return new THREE.CanvasTexture(c);
+}
+function buildHalo(){
+  halo = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: radialSprite('rgba(255,235,180,.85)','rgba(240,180,70,.22)'),
+    transparent:true, depthWrite:false, depthTest:false, blending:THREE.AdditiveBlending, opacity:0 }));
+  halo.scale.setScalar(3.4); halo.renderOrder = -1; rakhiRoot.add(halo);
+}
+/* Sprites, not Points: under an orthographic camera a PointsMaterial with
+   sizeAttenuation collapses to sub-pixel, and without it the sparkles would
+   not scale with the wrist. Sprites inherit the rig's world scale. */
+function buildSparkles(){
+  const N = 16;
+  const mat = new THREE.SpriteMaterial({
+    map: radialSprite('rgba(255,246,214,1)','rgba(250,200,90,.5)'),
+    transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, opacity:0 });
+  sparkles = new THREE.Group();
+  sparkles.userData.mat = mat;
+  sparkles.userData.seed = [];
+  for (let i = 0; i < N; i++){
+    const s = new THREE.Sprite(mat);
+    s.scale.setScalar(0.13 + Math.random() * 0.1);
+    sparkles.add(s);
+    sparkles.userData.seed.push({
+      a: Math.random()*TAU, r: 1.1 + Math.random()*0.5,
+      z: (Math.random()-0.5)*0.9, sp: 0.25 + Math.random()*0.55, ph: Math.random()*TAU });
+  }
+  rakhiRoot.add(sparkles);
+}
+function buildTails(){
+  const NODES = 7, mat = new THREE.MeshStandardMaterial({ map: threadTexture(),
+    metalness:0.26, roughness:0.55, emissive:0x360905, emissiveIntensity:0.2 });
+  const goldMat = new THREE.MeshStandardMaterial({ color:0xD9B341, metalness:0.88, roughness:0.3,
+    emissive:0x4A3308, emissiveIntensity:0.3 });
+  const cyl  = new THREE.CylinderGeometry(1,1,1,7,1,true);
+  const cone = new THREE.ConeGeometry(1, 1, 10);
+  for (const sign of [1,-1]){
+    const nodes = [], segsM = [];
+    for (let i = 0; i < NODES; i++) nodes.push({ p:new THREE.Vector3(), o:new THREE.Vector3(), init:false });
+    for (let i = 0; i < NODES-1; i++){ const m = new THREE.Mesh(cyl, mat); m.visible = false; tailGroup.add(m); segsM.push(m); }
+    const tip = new THREE.Mesh(cone, goldMat); tip.visible = false; tailGroup.add(tip);
+    // anchored just outboard of the binding, where spare thread would hang
+    const th = sign * RIG.tipTheta * 1.06;
+    tails.push({ sign, nodes, segsM, tip,
+      anchorLocal: new THREE.Vector3(Math.sin(th), Math.cos(th), sign * RIG.axialA) });
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   5 · STAGE SIZING
+   ═══════════════════════════════════════════════════════════════════════════ */
+let stageW = 0, stageH = 0;
+const fxCtx = els.fxCanvas.getContext('2d');
+const shCtx = els.shadowCanvas.getContext('2d');
+const SUPPORTS_MULTIPLY = !!(window.CSS && CSS.supports && CSS.supports('mix-blend-mode','multiply'));
+if (!SUPPORTS_MULTIPLY) els.shadowCanvas.style.display = 'none';
+
+function resizeStage(){
+  const w = els.stage.clientWidth | 0, h = els.stage.clientHeight | 0;
+  if (!w || !h) return;
+  stageW = w; stageH = h;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  for (const c of [els.fxCanvas, els.shadowCanvas]){
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+    c.getContext('2d').setTransform(dpr,0,0,dpr,0,0);
+  }
+  if (renderer){
+    renderer.setSize(w, h, false);
+    camera.left = -w/2; camera.right = w/2; camera.top = h/2; camera.bottom = -h/2;
+    camera.updateProjectionMatrix();
+  }
+}
+window.addEventListener('resize', resizeStage);
+if (window.ResizeObserver) new ResizeObserver(resizeStage).observe(els.stage);
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   6 · HAND TRACKING
+   ═══════════════════════════════════════════════════════════════════════════ */
+const LM = { WRIST:0, INDEX:5, MIDDLE:9, RING:13, PINKY:17 };
+
+const hand = {
+  seen:false, lastSeen:0,
+  // filtered landmark positions, in stage pixels (z in the same pixel scale)
+  wrist:new THREE.Vector3(), index:new THREE.Vector3(),
+  middle:new THREE.Vector3(), pinky:new THREE.Vector3(),
+  span:0,
+  // what actually gets rendered — chases the filtered target
+  pos:new THREE.Vector3(), quat:new THREE.Quaternion(), radius:0,
+  targetPos:new THREE.Vector3(), targetQuat:new THREE.Quaternion(), targetRadius:0,
+  ready:false, manual:false, manualPt:null
+};
+const filters = {
+  wrist: Vec3Euro(1.4, 0.55, 1.0), index: Vec3Euro(1.4, 0.55, 1.0),
+  middle:Vec3Euro(1.4, 0.55, 1.0), pinky: Vec3Euro(1.4, 0.55, 1.0),
+  span:  OneEuro(1.1, 0.35, 1.0)
+};
+
+/** Landmarks arrive normalised to the *video frame*. The video is displayed
+ *  with object-fit:cover (so it is cropped) and the self-view is mirrored.
+ *  Getting this wrong is the classic "rakhi floats away from the hand" bug. */
+function mapToStage(nx, ny, nz, out){
+  const v = els.stageVideo;
+  const vw = v.videoWidth, vh = v.videoHeight;
+  if (!vw || !vh || !stageW || !stageH) return null;
+  const s  = Math.max(stageW / vw, stageH / vh);
+  const rw = vw * s, rh = vh * s;
+  let x = (stageW - rw) / 2 + nx * rw;
+  const y = (stageH - rh) / 2 + ny * rh;
+  if (mirrorStage) x = stageW - x;
+  // stage px → world px (camera is pixel-matched and centred)
+  return out.set(x - stageW/2, stageH/2 - y, -(nz || 0) * rw);
+}
+
+let mirrorStage = false;
+let hands = null, trackingLoop = false, lastDetect = 0;
+
+function startTracking(){
+  if (!HAS.hands){
+    DIAG.tracking = 'unavailable — manual';
+    hand.manual = true; els.manualBtn.classList.remove('hidden');
+    setHud('Automatic tracking is unavailable here.', 'Tap the wrist in the video to place the rakhi yourself.');
+    return;
+  }
+  if (hands) return;
+  try {
+    hands = new Hands({ locateFile: f =>
+      'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/' + f });
+    hands.setOptions({ maxNumHands:1, modelComplexity:0,
+      minDetectionConfidence:0.55, minTrackingConfidence:0.55, selfieMode:false });
+    hands.onResults(onHands);
+    DIAG.tracking = 'starting…';
+  } catch(e){
+    log('Hands init failed: ' + e.message);
+    DIAG.tracking = 'failed — manual';
+    hand.manual = true; els.manualBtn.classList.remove('hidden');
+    return;
+  }
+  trackingLoop = true;
+  let busy = false, fails = 0;
+  (async function pump(){
+    if (!trackingLoop) return;
+    const v = els.stageVideo;
+    if (!busy && v.readyState >= 2 && v.videoWidth){
+      busy = true;
+      try { await hands.send({ image: v }); fails = 0; }
+      catch(e){
+        if (++fails === 6){
+          log('Hands send failing repeatedly: ' + e.message);
+          DIAG.tracking = 'failed — manual'; hand.manual = true;
+          els.manualBtn.classList.remove('hidden');
+          toast('Switching to manual placement', 'Tap where the wrist is and the rakhi will bind there.', 'warn');
+          trackingLoop = false;
+        }
+      }
+      busy = false;
+    }
+    requestAnimationFrame(pump);
+  })();
+
+  setTimeout(() => {
+    if (!hand.seen && !hand.manual && trackingLoop){
+      els.manualBtn.classList.remove('hidden');
+      setHud('Still looking for a wrist.', 'More light helps — or tap the wrist to place it by hand.');
+    }
+  }, 7000);
+}
+/* Tear the graph down properly — leaving `hands` alive would make a second
+   session return early from startTracking() and never track again. */
+function stopTracking(){
+  trackingLoop = false;
+  if (hands){ try { hands.close(); } catch(e){ log('hands.close: ' + e.message); } hands = null; }
+  DIAG.tracking = 'stopped'; DIAG.wrist = '—';
+}
+
+const _v = { a:new THREE.Vector3(), b:new THREE.Vector3(), up:new THREE.Vector3(),
+  side:new THREE.Vector3(), n:new THREE.Vector3(), X:new THREE.Vector3(),
+  Y:new THREE.Vector3(), Z:new THREE.Vector3(), m:new THREE.Matrix4() };
+
+function onHands(res){
+  const now = performance.now() / 1000;
+  const list = res && res.multiHandLandmarks;
+  if (!list || !list.length){
+    if (now - hand.lastSeen > 0.7) hand.seen = false;
+    return;
+  }
+  const L = list[0];
+  if (!mapToStage(L[LM.WRIST].x,  L[LM.WRIST].y,  L[LM.WRIST].z,  hand.wrist))  return;
+  if (!mapToStage(L[LM.INDEX].x,  L[LM.INDEX].y,  L[LM.INDEX].z,  hand.index))  return;
+  if (!mapToStage(L[LM.MIDDLE].x, L[LM.MIDDLE].y, L[LM.MIDDLE].z, hand.middle)) return;
+  if (!mapToStage(L[LM.PINKY].x,  L[LM.PINKY].y,  L[LM.PINKY].z,  hand.pinky))  return;
+
+  filters.wrist.filter(hand.wrist, now);  filters.index.filter(hand.index, now);
+  filters.middle.filter(hand.middle, now); filters.pinky.filter(hand.pinky, now);
+
+  const rawSpan = hand.index.distanceTo(hand.pinky);
+  if (!(rawSpan > 4)) return;                       // implausible — ignore this frame
+  hand.span = filters.span.filter(rawSpan, now);
+
+  // ── build the wrist frame ──────────────────────────────────────────────
+  // Z: along the forearm (wrist → knuckles). The band encircles this axis.
+  _v.Z.copy(hand.middle).sub(hand.wrist).normalize();
+  // palm normal, from two in-plane vectors
+  _v.side.copy(hand.pinky).sub(hand.index);
+  _v.n.copy(_v.Z).cross(_v.side).normalize();
+  // Bias it toward the camera so the decorated face stays readable while the
+  // hand still rotates convincingly. 0 = fully physical, 1 = always facing you.
+  const BIAS = 0.38;
+  if (_v.n.z < 0) _v.n.negate();
+  _v.Y.set(_v.n.x * (1-BIAS), _v.n.y * (1-BIAS), _v.n.z * (1-BIAS) + BIAS);
+  // orthogonalise Y against Z, then complete a right-handed basis
+  _v.Y.addScaledVector(_v.Z, -_v.Y.dot(_v.Z));
+  if (_v.Y.lengthSq() < 1e-6) _v.Y.set(0,0,1).addScaledVector(_v.Z, -_v.Z.z);
+  _v.Y.normalize();
+  _v.X.copy(_v.Y).cross(_v.Z).normalize();
+  _v.m.makeBasis(_v.X, _v.Y, _v.Z);
+  hand.targetQuat.setFromRotationMatrix(_v.m);
+
+  // ── size and seat ──────────────────────────────────────────────────────
+  hand.targetRadius = hand.span * 0.44;
+  hand.targetPos.copy(hand.wrist).addScaledVector(_v.Z, -hand.span * 0.30);
+
+  if (!hand.ready){                                  // first lock — snap, don't glide in
+    hand.pos.copy(hand.targetPos); hand.quat.copy(hand.targetQuat);
+    hand.radius = hand.targetRadius;
+    hand.ready = true;
+  }
+  hand.seen = true; hand.lastSeen = now;
+  DIAG.tracking = 'active';
+  DIAG.wrist = 'locked';
+  DIAG.band = Math.round(hand.targetRadius) + ' px';
+
+  if (!tied && !armed){
+    armTie();
+    setHud('<b>Wrist found.</b>', role === 'guest'
+      ? 'Hold steady — your sibling will wind the thread.'
+      : 'Press “Wind the Rakhi” when you are ready.');
+  }
+}
+
+/** Manual placement: no orientation data, so assume a forearm running across
+ *  the frame (local Z = screen X) with the pendant facing the camera
+ *  (local Y = screen Z). X = Y × Z keeps the basis right-handed. */
+const MANUAL_BASIS = new THREE.Matrix4().makeBasis(
+  new THREE.Vector3(0,1,0), new THREE.Vector3(0,0,1), new THREE.Vector3(1,0,0));
+function placeManual(px, py){
+  hand.targetPos.set(px - stageW/2, stageH/2 - py, 0);
+  hand.targetRadius = Math.min(stageW, stageH) * 0.115;
+  hand.targetQuat.setFromRotationMatrix(MANUAL_BASIS);
+  if (!hand.ready){
+    hand.pos.copy(hand.targetPos); hand.quat.copy(hand.targetQuat);
+    hand.radius = hand.targetRadius; hand.ready = true;
+  }
+  hand.seen = true; hand.lastSeen = performance.now()/1000;
+  hand.manualPt = { x:px, y:py };
+  DIAG.wrist = 'manual';
+  armTie();
+  setHud('<b>Placed.</b>', 'Press “Wind the Rakhi” to begin.');
+}
+
+/** The tie control belongs to whoever is doing the tying. The receiver never
+ *  gets a button they cannot use. */
+function armTie(){
+  if (tied || armed) return;
+  armed = true;                                   // set regardless, so the HUD settles
+  if (role !== 'guest') els.tieBtn.classList.remove('hidden');
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   7 · RENDER LOOP
+   ═══════════════════════════════════════════════════════════════════════════ */
+let ritual = { active:false, t:0, done:false };
+let tied = false, armed = false, role = null;
+let frameErrors = 0, lastT = performance.now(), fpsAcc = 0, fpsN = 0;
+
+function tick(nowMs){
+  requestAnimationFrame(tick);
+  const dt = clamp((nowMs - lastT) / 1000, 0, 0.05); lastT = nowMs;
+  if (document.hidden || !stageW) return;
+  fpsAcc += dt; fpsN++;
+  if (fpsAcc >= 0.6){ DIAG.fps = Math.round(fpsN / fpsAcc) + ' fps'; fpsAcc = 0; fpsN = 0; }
+
+  try { frame(dt, nowMs / 1000); }
+  catch(e){
+    if (++frameErrors <= 3) log('frame error: ' + (e && e.message));
+    if (frameErrors === 4){
+      toast('Rendering hit a snag', 'The ritual continues with reduced effects.', 'warn');
+      log('further frame errors suppressed');
+    }
+  }
+}
+
+function frame(dt, t){
+  // ── chase the tracked target ───────────────────────────────────────────
+  if (hand.ready){
+    const k = expo(dt, 0.055);
+    hand.pos.lerp(hand.targetPos, k);
+    hand.quat.slerp(hand.targetQuat, expo(dt, 0.075));
+    hand.radius = lerp(hand.radius, hand.targetRadius, k);
+  }
+
+  // ── advance the ritual ─────────────────────────────────────────────────
+  if (ritual.active){
+    ritual.t += dt;
+    updateRitualUI(ritual.t);
+    if (ritual.t >= T_END && !ritual.done){ ritual.done = true; onRitualComplete(); }
+  }
+
+  // The rakhi only exists where a wrist is. If tracking is lost after tying we
+  // hide it rather than leaving it floating in empty space.
+  const visible = hand.ready && hand.seen && (ritual.active || tied);
+  if (tied && !hand.seen && !ritual.active) DIAG.wrist = 'searching';
+
+  if (renderer && !contextLost){
+    rakhiRoot.visible = visible;
+    if (visible) layoutRakhi(dt, t);
+    else tails.forEach(tl => { tl.segsM.forEach(m => m.visible = false); tl.tip.visible = false;
+                               tl.nodes.forEach(n => n.init = false); });
+  }
+  // 2D layers run even if WebGL is unavailable, so the moment still reads.
+  drawGuide(t, visible);
+  drawShadow(visible);
+  if (renderer && !contextLost) renderer.render(scene, camera);
+}
+
+function layoutRakhi(dt, t){
+  const R = Math.max(hand.radius, 6);
+  rakhiRoot.position.copy(hand.pos);
+  rakhiRoot.quaternion.copy(hand.quat);
+  rakhiRoot.scale.setScalar(R);
+
+  const rt = ritual.active ? ritual.t : T_END;
+
+  // ── wrap: grow the cord out of nothing, around the wrist ───────────────
+  const wrapU = easeInOutSine(seg(rt, T.wrap));
+  for (const m of strands){
+    const ring = m.userData.ring;
+    const n = Math.floor(m.userData.total * wrapU / ring) * ring;
+    m.geometry.setDrawRange(0, n);
+  }
+  // ── cinch: the band tightens and the gold bindings snap shut ───────────
+  const cinch = seg(rt, T.cinch);
+  bandGroup.scale.setScalar(lerp(1.075, 1.0, easeOutCubic(cinch)));
+  const bs = cinch > 0 ? easeOutBack(cinch, 2.1) : 0.001;
+  bindings.forEach(b => b.scale.setScalar(Math.max(bs, 0.001)));
+
+  // ── bloom: the rakhi itself arrives ────────────────────────────────────
+  const bloom = seg(rt, T.bloom);
+  if (bloom > 0){
+    pendantGroup.visible = true;
+    const s = easeOutBack(bloom, 1.45);
+    pendantGroup.scale.setScalar(Math.max(s, 0.0001));
+    // spins about its own outward face, settling square
+    const spin = (1 - easeOutCubic(bloom)) * TAU * 2.5;
+    pendantGroup.rotation.set(0, spin, 0);
+    glowLight.position.set(hand.pos.x, hand.pos.y, hand.pos.z + R);
+    glowLight.intensity = Math.sin(bloom * Math.PI) * 7.5;
+    glowLight.distance = R * 9;
+  } else {
+    pendantGroup.visible = false; glowLight.intensity = 0;
+  }
+
+  // ── halo & sparkles ────────────────────────────────────────────────────
+  halo.material.opacity = Math.max(Math.sin(seg(rt,T.bloom) * Math.PI) * 0.9,
+                                   rt >= T.bloom[1] ? 0.2 + Math.sin(t*1.6)*0.05 : 0);
+  halo.scale.setScalar(lerp(2.6, 3.8, seg(rt, T.bloom)));
+
+  const sOpa = seg(rt, T.settle);
+  sparkles.userData.mat.opacity = sOpa * 0.95;
+  sparkles.visible = sOpa > 0;
+  if (sparkles.visible){
+    const sd = sparkles.userData.seed;
+    for (let i = 0; i < sd.length; i++){
+      const o = sd[i], a = o.a + t * o.sp;
+      const rr = o.r + Math.sin(t * 1.7 + o.ph) * 0.07;
+      sparkles.children[i].position.set(
+        Math.sin(a) * rr, Math.cos(a) * rr, o.z + Math.sin(t*1.1 + o.ph) * 0.12);
+    }
+  }
+
+  // ── tails: world-space physics, so shaking your hand whips them ────────
+  simulateTails(dt, R, seg(rt, T_RELEASE));
+}
+
+/** Verlet chain per tail. Simulated in world pixels and anchored to the rig,
+ *  which is why the tails lag, swing and settle when the hand moves. */
+const _anchor = new THREE.Vector3(), _dir = new THREE.Vector3(), _mid = new THREE.Vector3();
+const _tipDir = new THREE.Vector3(), _upY = new THREE.Vector3(0,1,0), _q = new THREE.Quaternion();
+function simulateTails(dt, R, release){
+  const restLen = 0.26 * R;
+  const g = -13 * R;                       // gravity, scaled so it reads right at any distance
+  const steps = 1;
+  for (const tl of tails){
+    _anchor.copy(tl.anchorLocal).applyQuaternion(rakhiRoot.quaternion)
+           .multiplyScalar(R).add(rakhiRoot.position);
+    if (!tl.nodes[0].init){
+      for (let i = 0; i < tl.nodes.length; i++){
+        tl.nodes[i].p.copy(_anchor).setY(_anchor.y - i * restLen);
+        tl.nodes[i].o.copy(tl.nodes[i].p); tl.nodes[i].init = true;
+      }
+    }
+    tl.nodes[0].p.copy(_anchor); tl.nodes[0].o.copy(_anchor);
+    for (let s = 0; s < steps; s++){
+      for (let i = 1; i < tl.nodes.length; i++){
+        const n = tl.nodes[i];
+        const vx = (n.p.x - n.o.x) * 0.955, vy = (n.p.y - n.o.y) * 0.955, vz = (n.p.z - n.o.z) * 0.955;
+        n.o.copy(n.p);
+        n.p.x += vx; n.p.y += vy + g * dt * dt; n.p.z += vz;
+      }
+      for (let it = 0; it < 7; it++){
+        for (let i = 1; i < tl.nodes.length; i++){
+          const a = tl.nodes[i-1].p, b = tl.nodes[i].p;
+          _dir.copy(b).sub(a); const d = _dir.length() || 1e-4;
+          _dir.multiplyScalar((d - restLen) / d);
+          if (i - 1 === 0) b.sub(_dir); else { a.addScaledVector(_dir, 0.5); b.addScaledVector(_dir, -0.5); }
+        }
+      }
+    }
+    const show = release > 0.02;
+    const rad = RIG.threadR * R;
+    for (let i = 0; i < tl.segsM.length; i++){
+      const m = tl.segsM[i]; m.visible = show; if (!show) continue;
+      const a = tl.nodes[i].p, b = tl.nodes[i+1].p;
+      _dir.copy(b).sub(a); const len = _dir.length() || 1e-4;
+      _mid.copy(a).add(b).multiplyScalar(0.5);
+      m.position.copy(_mid);
+      m.quaternion.copy(_q.setFromUnitVectors(_upY, _dir.divideScalar(len)));
+      const taper = lerp(1.0, 0.55, i / (tl.segsM.length - 1));
+      m.scale.set(rad * taper * release, len, rad * taper * release);
+    }
+    const last = tl.nodes[tl.nodes.length-1].p, prev = tl.nodes[tl.nodes.length-2].p;
+    tl.tip.visible = show;
+    if (show){
+      _dir.copy(last).sub(prev); const len = _dir.length() || 1e-4;
+      _dir.divideScalar(len);
+      _tipDir.copy(_dir).negate();
+      tl.tip.quaternion.copy(_q.setFromUnitVectors(_upY, _tipDir));
+      tl.tip.position.copy(last).addScaledVector(_dir, 0.10 * R);
+      const w = 0.10 * R * release;
+      tl.tip.scale.set(w, 0.30 * R * release, w);
+    }
+  }
+}
+
+/* ── 7a · 2D layers: guide ring, flash, contact shadow ───────────────────── */
+const _armDir = new THREE.Vector3();
+function drawGuide(t, visible){
+  fxCtx.clearRect(0,0,stageW,stageH);
+  if (!hand.ready || !hand.seen) return;
+  const cx = hand.pos.x + stageW/2, cy = stageH/2 - hand.pos.y;
+  const R  = Math.max(hand.radius, 6);
+
+  if (!tied){
+    // The band's wide axis sits across the forearm, so rotate the guide by the
+    // arm's on-screen angle rather than leaving it stubbornly horizontal.
+    _armDir.set(0,0,1).applyQuaternion(hand.quat);
+    const rot = Math.atan2(-_armDir.y, _armDir.x) + Math.PI/2;
+    const pulse = 0.5 + 0.5 * Math.sin(t * 2.4);
+    fxCtx.save();
+    fxCtx.strokeStyle = 'rgba(240,206,106,' + (0.28 + pulse * 0.3) + ')';
+    fxCtx.lineWidth = 1.6; fxCtx.setLineDash([5, 7]); fxCtx.lineDashOffset = -t * 26;
+    fxCtx.beginPath(); fxCtx.ellipse(cx, cy, R * 1.28, R * 0.62, rot, 0, TAU); fxCtx.stroke();
+    fxCtx.restore();
+  }
+  if (ritual.active){
+    const inv = seg(ritual.t, T.invoke);
+    if (inv > 0 && inv < 1){
+      const r = lerp(R * 3.2, R * 1.1, easeOutCubic(inv));
+      const grd = fxCtx.createRadialGradient(cx, cy, r*0.4, cx, cy, r);
+      grd.addColorStop(0, 'rgba(0,0,0,0)');
+      grd.addColorStop(.72, 'rgba(240,206,106,' + (0.42 * (1-inv)) + ')');
+      grd.addColorStop(1, 'rgba(0,0,0,0)');
+      fxCtx.fillStyle = grd; fxCtx.beginPath(); fxCtx.arc(cx, cy, r, 0, TAU); fxCtx.fill();
+    }
+    const bl = seg(ritual.t, [T.bloom[0], T.bloom[0] + 0.5]);
+    if (bl > 0 && bl < 1){
+      const r = lerp(R * 0.5, R * 4.6, easeOutCubic(bl)), a = (1 - bl) * 0.72;
+      const grd = fxCtx.createRadialGradient(cx, cy, 0, cx, cy, r);
+      grd.addColorStop(0, 'rgba(255,244,214,' + a + ')');
+      grd.addColorStop(.4, 'rgba(240,190,90,' + a*0.5 + ')');
+      grd.addColorStop(1, 'rgba(0,0,0,0)');
+      fxCtx.fillStyle = grd; fxCtx.beginPath(); fxCtx.arc(cx, cy, r, 0, TAU); fxCtx.fill();
+    }
+  }
+}
+function drawShadow(visible){
+  if (!SUPPORTS_MULTIPLY) return;
+  shCtx.clearRect(0,0,stageW,stageH);
+  if (!visible) return;
+  const cx = hand.pos.x + stageW/2, cy = stageH/2 - hand.pos.y;
+  const R = Math.max(hand.radius, 6);
+  const grd = shCtx.createRadialGradient(cx, cy + R*0.16, 0, cx, cy + R*0.16, R*1.5);
+  grd.addColorStop(0, 'rgba(72,30,14,.5)'); grd.addColorStop(.55,'rgba(96,48,24,.24)');
+  grd.addColorStop(1, 'rgba(255,255,255,0)');
+  shCtx.fillStyle = grd;
+  shCtx.beginPath(); shCtx.ellipse(cx, cy + R*0.16, R*1.5, R*0.95, 0, 0, TAU); shCtx.fill();
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   8 · THE RITUAL
+   ═══════════════════════════════════════════════════════════════════════════ */
+function beginRitual(){
+  if (ritual.active || !hand.ready) return;
+  ritual = { active:true, t:0, done:false };
+  tied = true;
+  els.tieBtn.disabled = true; els.tieBtn.textContent = 'Winding…';
+  els.manualBtn.classList.add('hidden');
+  els.ritual.classList.add('show');
+  pendantGroup.visible = false;
+  tails.forEach(tl => tl.nodes.forEach(n => n.init = false));
+  log('ritual begins');
+}
+function updateRitualUI(t){
+  const p = clamp(t / T_END, 0, 1);
+  els.ritualFill.style.strokeDashoffset = String(62.83 * (1 - p));
+  for (const [range, label] of PHASE_LABEL){
+    if (t >= range[0] && t < range[1]){ els.ritualLabel.textContent = label; break; }
+  }
+  if (t >= T_END) els.ritualLabel.textContent = 'Blessed';
+}
+function onRitualComplete(){
+  els.dot.className = 'dot live';
+  els.badgeText.textContent = 'Tied';
+  els.tieBtn.textContent = 'Tied  ✓';
+  setHud('<b>The rakhi is tied.</b>', 'Move your hand — it stays bound, and the threads follow.');
+  launchConfetti();
+  setTimeout(() => { capturePhoto(); els.celebration.classList.add('show'); }, 520);
+  setTimeout(() => els.ritual.classList.remove('show'), 1400);
+  log('ritual complete');
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   9 · MEDIA & ROOMS
+   ═══════════════════════════════════════════════════════════════════════════ */
+let localStream = null, peer = null, dataConn = null, mediaCall = null;
+
+function cameraError(e){
+  const map = {
+    NotAllowedError:  ['Camera permission was declined',
+      'Open the padlock in the address bar, allow Camera and Microphone, then reload.'],
+    NotFoundError:    ['No camera found', 'Connect a camera, or try a device that has one.'],
+    NotReadableError: ['The camera is busy',
+      'Another app (Zoom, Meet, Teams) is holding it. Close that app and reload.'],
+    OverconstrainedError: ['This camera cannot meet the request', 'Try a different camera or browser.'],
+    SecurityError:    ['Blocked by the browser', 'Serve the page over https:// or http://localhost.']
+  };
+  const [t, b] = map[e && e.name] || ['Camera could not start', (e && e.message) || 'Unknown error'];
+  DIAG.camera = (e && e.name) || 'error';
+  toast(t, b, 'bad'); setHud('<b>' + t + '</b>', b);
+  log('camera error ' + (e && e.name) + ': ' + (e && e.message));
+}
+
+async function getCamera(){
+  if (localStream) return true;
+  if (!window.isSecureContext){
+    toast('Camera needs a secure origin',
+      'Open this page from http://localhost:8000 (run "python server.py") rather than a file path.', 'bad');
+    DIAG.camera = 'blocked — insecure origin';
+    setHud('<b>Camera blocked by the browser.</b>',
+      'Run <code>python server.py</code> in this folder and open http://localhost:8000');
+    return false;
+  }
+  try {
+    localStream = await navigator.mediaDevices.getUserMedia({
+      video:{ facingMode:'user', width:{ideal:1280}, height:{ideal:720} }, audio:true
+    });
+    DIAG.camera = 'live';
+    log('camera acquired');
+    return true;
+  } catch(e){ cameraError(e); return false; }
+}
+
+/* Exactly one element carries the *remote* stream unmuted; our own camera is
+   always muted or we would howl with feedback. Browsers also refuse to autoplay
+   audible media without a gesture, so a refusal arms a one-shot tap handler. */
+let pendingAudio = [];
+function playMedia(el){
+  el.play().catch(err => {
+    if (el.muted) return;                       // silent media never needs a gesture
+    if (pendingAudio.indexOf(el) < 0) pendingAudio.push(el);
+    armAudioGesture();
+    log('autoplay deferred for ' + el.id + ': ' + err.name);
+  });
+}
+let audioArmed = false;
+function armAudioGesture(){
+  if (audioArmed) return; audioArmed = true;
+  toast('Tap anywhere to enable sound', 'Your browser holds audio until you interact with the page.', 'warn');
+  const go = () => {
+    pendingAudio.forEach(el => el.play().catch(()=>{}));
+    pendingAudio = []; audioArmed = false;
+    document.removeEventListener('pointerdown', go);
+  };
+  document.addEventListener('pointerdown', go, { once:true });
+}
+function attachStage(stream, mirrored, muted){
+  mirrorStage = !!mirrored;
+  els.stageVideo.srcObject = stream;
+  els.stageVideo.classList.toggle('mirror', mirrorStage);
+  els.stageVideo.muted = !!muted;
+  playMedia(els.stageVideo);
+}
+function attachPip(stream, muted){
+  els.pipVideo.srcObject = stream;
+  els.pipVideo.muted = !!muted;
+  els.pipVideo.classList.add('show');
+  playMedia(els.pipVideo);
+  els.hud.classList.add('narrow');
+}
+function show(view){
+  els.viewLanding.classList.toggle('hidden', view !== 'landing');
+  els.viewInvite .classList.toggle('hidden', view !== 'invite');
+  els.viewStage  .classList.toggle('hidden', view !== 'stage');
+  if (view === 'stage') requestAnimationFrame(resizeStage);
+}
+function setHud(main, why){
+  els.hud.innerHTML = main + (why ? '<span class="why">' + why + '</span>' : '');
+}
+function setBadge(text, cls){ els.badgeText.textContent = text; els.dot.className = 'dot' + (cls ? ' ' + cls : ''); }
+
+/* ── Solo ────────────────────────────────────────────────────────────────── */
+async function startSolo(){
+  role = 'solo'; DIAG.mode = 'solo (AR try-on)';
+  show('stage'); resizeStage();
+  setBadge('Solo', 'live');
+  setHud('Starting your camera…');
+  els.stageNote.textContent = 'Nothing leaves this device in solo mode.';
+  if (!await getCamera()) return;
+  attachStage(localStream, true, true);          // own camera — mirrored, muted
+  initThree();
+  setHud('Show the back of your wrist to the camera.', 'Fill about a third of the frame with your hand.');
+  startTracking();
+}
+
+/* ── Host ────────────────────────────────────────────────────────────────── */
+async function startHost(){
+  role = 'host'; DIAG.mode = 'host (tying)';
+  show('invite');
+  if (!await getCamera()){ show('landing'); return; }
+  if (!HAS.peer){
+    toast('Room service unavailable', 'PeerJS did not load. Solo mode still works offline.', 'bad');
+    show('landing'); return;
+  }
+  DIAG.peer = 'registering…';
+  peer = new Peer(undefined, { debug:0 });
+  peer.on('open', id => {
+    els.inviteLink.value = location.origin + location.pathname + '#room=' + id;
+    DIAG.peer = 'room ' + id.slice(0,8);
+    els.hostWait.textContent = 'Waiting for them to open the link…';
+    log('room open ' + id);
+  });
+  peer.on('error', err => {
+    DIAG.peer = 'error: ' + (err && err.type);
+    els.hostWait.innerHTML = '<b>Could not reach the room service.</b> Reload to retry — some networks block WebRTC.';
+    toast('Room service error', (err && err.type) || 'unknown', 'bad');
+  });
+  peer.on('connection', conn => { dataConn = conn; conn.on('data', onPeerData); });
+  peer.on('call', call => {
+    mediaCall = call;
+    call.answer(localStream);
+    call.on('stream', remote => goLive(remote, false));
+    call.on('error', () => setHud('<b>The video link dropped.</b>', 'Ask them to reopen the invite link.'));
+  });
+}
+
+/* ── Guest ───────────────────────────────────────────────────────────────── */
+async function startGuest(hostId){
+  role = 'guest'; DIAG.mode = 'guest (receiving)';
+  show('stage'); resizeStage();
+  setBadge('Joining');
+  setHud('Starting your camera…');
+  if (!await getCamera()) return;
+  // The receiver watches their OWN wrist — that is where the rakhi lands.
+  attachStage(localStream, true, true);
+  initThree();
+  startTracking();
+  if (!HAS.peer){ toast('Room service unavailable', 'PeerJS did not load.', 'bad'); return; }
+  DIAG.peer = 'connecting…';
+  peer = new Peer(undefined, { debug:0 });
+  peer.on('open', () => {
+    setHud('Connecting to your sibling…');
+    mediaCall = peer.call(hostId, localStream);
+    mediaCall.on('stream', remote => { attachPip(remote, false); setBadge('Live','live');
+      setHud('Hold your wrist toward the camera.', 'They will wind the thread from their side.'); });
+    mediaCall.on('error', () => setHud('<b>Could not connect.</b>', 'Ask them to resend the link.'));
+    dataConn = peer.connect(hostId);
+    dataConn.on('open', () => { DIAG.peer = 'connected'; log('data channel open'); });
+    dataConn.on('data', onPeerData);
+  });
+  peer.on('error', err => {
+    DIAG.peer = 'error: ' + (err && err.type);
+    setHud('<b>Room service error.</b>', 'Reload the link to try again.');
+  });
+}
+
+function goLive(remoteStream, mirrorRemote){
+  attachStage(remoteStream, !!mirrorRemote, false);  // their wrist, and their voice
+  attachPip(localStream, true);                      // our own preview, silent
+  show('stage'); resizeStage();
+  initThree();
+  setBadge('Live', 'live');
+  DIAG.peer = 'connected';
+  setHud('Connected.', 'Looking for their wrist — ask them to hold it up.');
+  els.stageNote.textContent = 'Video travels directly between you two.';
+  startTracking();
+}
+
+function onPeerData(msg){
+  if (!msg || typeof msg !== 'object') return;
+  if (msg.type === 'tie' && !ritual.active){
+    setHud('<b>They are winding the thread…</b>', 'Hold your wrist steady.');
+    beginRitual();
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   10 · PHOTO, CONFETTI, AMBIENT
+   ═══════════════════════════════════════════════════════════════════════════ */
+let seg2 = null;
+function initSeg(){
+  if (seg2 || !HAS.seg) return;
+  try {
+    seg2 = new SelfieSegmentation({ locateFile: f =>
+      'https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1.1675465747/' + f });
+    seg2.setOptions({ modelSelection:1 });
+  } catch(e){ seg2 = null; log('selfie segmentation unavailable'); }
+}
+function cutOut(video, w, h){
+  return new Promise((res, rej) => {
+    let done = false;
+    seg2.onResults(r => {
+      if (done) return; done = true;
+      try {
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const x = c.getContext('2d');
+        x.save(); if (mirrorStage){ x.translate(w,0); x.scale(-1,1); }
+        x.drawImage(r.segmentationMask, 0,0,w,h);
+        x.globalCompositeOperation = 'source-in';
+        x.drawImage(r.image, 0,0,w,h);
+        x.restore(); res(c);
+      } catch(e){ rej(e); }
+    });
+    seg2.send({ image: video }).catch(rej);
+    setTimeout(() => { if (!done){ done = true; rej(new Error('timeout')); } }, 4500);
+  });
+}
+function festiveBackdrop(x, w, h){
+  const g = x.createRadialGradient(w/2, h*0.24, 8, w/2, h*0.62, Math.max(w,h)*0.92);
+  g.addColorStop(0,'#8C2333'); g.addColorStop(.55,'#4A1019'); g.addColorStop(1,'#180509');
+  x.fillStyle = g; x.fillRect(0,0,w,h);
+  const cols = ['rgba(240,206,106,.30)','rgba(232,135,30,.22)','rgba(201,162,39,.18)'];
+  for (let i = 0; i < 22; i++){
+    const r = 5 + Math.random()*28;
+    x.fillStyle = cols[i % 3];
+    x.beginPath(); x.arc(Math.random()*w, Math.random()*h, r, 0, TAU); x.fill();
+  }
+  x.strokeStyle = 'rgba(240,206,106,.2)'; x.lineWidth = 2;
+  for (let i = 0; i < 4; i++){ x.beginPath(); x.arc(w/2, h + 28, 46 + i*40, Math.PI, TAU); x.stroke(); }
+}
+async function capturePhoto(){
+  try {
+    const v = els.stageVideo;
+    const w = els.captureCanvas.width  = stageW  || v.videoWidth  || 540;
+    const h = els.captureCanvas.height = stageH || v.videoHeight || 720;
+    const x = els.captureCanvas.getContext('2d');
+    initSeg();
+    let person = null;
+    if (seg2){ try { person = await cutOut(v, w, h); } catch(e){ log('cutout skipped: ' + e.message); } }
+    if (!person){
+      person = document.createElement('canvas'); person.width = w; person.height = h;
+      const p = person.getContext('2d');
+      p.save(); if (mirrorStage){ p.translate(w,0); p.scale(-1,1); }
+      try { p.drawImage(v, 0,0,w,h); } catch(e){}
+      p.restore();
+    }
+    festiveBackdrop(x, w, h);
+    x.drawImage(person, 0,0,w,h);
+    if (SUPPORTS_MULTIPLY && els.shadowCanvas.width){
+      x.globalAlpha = 0.8; x.globalCompositeOperation = 'multiply';
+      x.drawImage(els.shadowCanvas, 0,0,w,h);
+      x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
+    }
+    if (els.glCanvas.width) x.drawImage(els.glCanvas, 0,0,w,h);
+    if (els.fxCanvas.width){ x.globalCompositeOperation = 'screen';
+      x.drawImage(els.fxCanvas, 0,0,w,h); x.globalCompositeOperation = 'source-over'; }
+    const url = els.captureCanvas.toDataURL('image/png');
+    els.photoPreview.src = url; els.photoPreview.style.display = 'block';
+    els.savePhotoBtn.href = url;
+  } catch(e){
+    log('photo failed: ' + e.message);
+    els.savePhotoBtn.style.display = 'none';
+    toast('Photo could not be saved', 'The moment still happened — the rakhi is tied.', 'warn');
+  }
+}
+
+function launchConfetti(){
+  const c = els.confettiCanvas, x = c.getContext('2d');
+  c.classList.add('show');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  c.width = innerWidth * dpr; c.height = innerHeight * dpr;
+  x.setTransform(dpr,0,0,dpr,0,0);
+  const cols = ['#E8871E','#C9A227','#C0392B','#F0CE6A','#FBF3E4','#2FA8B8'];
+  const bits = Array.from({length:130}, () => ({
+    x: Math.random()*innerWidth, y: -20 - Math.random()*innerHeight*0.4,
+    w: 4 + Math.random()*5, h: 7 + Math.random()*9,
+    c: cols[(Math.random()*cols.length)|0],
+    vy: 2.2 + Math.random()*3.4, vx: -1.6 + Math.random()*3.2,
+    r: Math.random()*TAU, vr: -0.14 + Math.random()*0.28
+  }));
+  let f = 0;
+  (function loop(){
+    f++; x.clearRect(0,0,innerWidth,innerHeight);
+    for (const p of bits){
+      p.x += p.vx; p.y += p.vy; p.r += p.vr; p.vy += 0.012;
+      x.save(); x.translate(p.x, p.y); x.rotate(p.r);
+      x.fillStyle = p.c; x.globalAlpha = clamp(1 - (f - 150) / 60, 0, 1);
+      x.fillRect(-p.w/2, -p.h/2, p.w, p.h); x.restore();
+    }
+    if (f < 210) requestAnimationFrame(loop); else c.classList.remove('show');
+  })();
+}
+
+/* ── Ambient background motes ─────────────────────────────────────────────── */
+(function ambient(){
+  const c = els.ambient, x = c.getContext('2d');
+  let motes = [], w = 0, h = 0;
+  function size(){
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    w = innerWidth; h = innerHeight;
+    c.width = w * dpr; c.height = h * dpr; x.setTransform(dpr,0,0,dpr,0,0);
+    motes = Array.from({length: w < 520 ? 22 : 34}, () => ({
+      x: Math.random()*w, y: Math.random()*h, r: 0.7 + Math.random()*2.1,
+      s: 0.09 + Math.random()*0.3, a: 0.1 + Math.random()*0.3, p: Math.random()*TAU }));
+  }
+  size(); addEventListener('resize', size);
+  let last = 0;
+  (function loop(t){
+    requestAnimationFrame(loop);
+    if (t - last < 33 || document.hidden) return; last = t;
+    x.clearRect(0,0,w,h);
+    const g = x.createRadialGradient(w*0.5, h*0.12, 0, w*0.5, h*0.12, Math.max(w,h)*0.85);
+    g.addColorStop(0,'rgba(94,18,32,.55)'); g.addColorStop(.5,'rgba(43,10,20,.35)');
+    g.addColorStop(1,'rgba(26,6,12,0)');
+    x.fillStyle = g; x.fillRect(0,0,w,h);
+    for (const m of motes){
+      m.y -= m.s; m.p += 0.012; m.x += Math.sin(m.p) * 0.22;
+      if (m.y < -6){ m.y = h + 6; m.x = Math.random()*w; }
+      x.fillStyle = 'rgba(240,206,106,' + (m.a * (0.6 + 0.4*Math.sin(m.p*1.6))) + ')';
+      x.beginPath(); x.arc(m.x, m.y, m.r, 0, TAU); x.fill();
+    }
+  })(0);
+})();
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   11 · WIRING
+   ═══════════════════════════════════════════════════════════════════════════ */
+els.modeSolo.onclick = () => startSolo();
+els.modeHost.onclick = () => startHost();
+els.cancelHost.onclick = () => { try{ peer && peer.destroy(); }catch(e){} peer = null; show('landing'); };
+els.copyBtn.onclick = () => {
+  const v = els.inviteLink.value;
+  if (!v) return;
+  els.inviteLink.select();
+  (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject())
+    .catch(() => { try { document.execCommand('copy'); } catch(e){} })
+    .finally(() => { els.copyBtn.textContent = 'Copied'; setTimeout(()=>els.copyBtn.textContent='Copy', 1600); });
+};
+els.tieBtn.onclick = () => {
+  if (ritual.active || !hand.ready) return;
+  if (role === 'guest') return;
+  if (dataConn && dataConn.open){ try { dataConn.send({ type:'tie' }); } catch(e){ log('send failed'); } }
+  beginRitual();
+};
+els.manualBtn.onclick = () => {
+  hand.manual = true;
+  setHud('<b>Manual placement.</b>', 'Tap the wrist in the video above.');
+  els.manualBtn.classList.add('hidden');
+};
+els.tapLayer.onclick = e => {
+  if (!hand.manual || tied) return;
+  const r = els.tapLayer.getBoundingClientRect();
+  placeManual(e.clientX - r.left, e.clientY - r.top);
+};
+els.exitBtn.onclick = () => {
+  stopTracking();
+  try { mediaCall && mediaCall.close(); } catch(e){}
+  try { peer && peer.destroy(); } catch(e){}
+  try { localStream && localStream.getTracks().forEach(t => t.stop()); } catch(e){}
+  localStream = null; peer = null; mediaCall = null; dataConn = null;
+  tied = false; armed = false; ritual = { active:false, t:0, done:false };
+  hand.ready = false; hand.seen = false;
+  Object.values(filters).forEach(f => f.reset());
+  els.tieBtn.disabled = false; els.tieBtn.textContent = 'Wind the Rakhi';
+  els.tieBtn.classList.add('hidden'); els.manualBtn.classList.add('hidden');
+  els.pipVideo.classList.remove('show'); els.hud.classList.remove('narrow');
+  if (pendantGroup){ pendantGroup.visible = false; pendantGroup.scale.setScalar(0.0001); }
+  location.hash = '';
+  show('landing');
+};
+els.celClose.onclick = () => els.celebration.classList.remove('show');
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape'){ els.celebration.classList.remove('show'); els.diag.classList.remove('show'); }
+});
+
+/* ── Route ───────────────────────────────────────────────────────────────── */
+const roomId = new URLSearchParams(location.hash.replace(/^#/,'')).get('room');
+if (roomId){
+  els.modeSolo.style.display = 'none';
+  els.modeHost.style.display = 'none';
+  els.modeJoin.style.display = 'flex';
+  startGuest(roomId);
+} else {
+  els.landingNote.innerHTML = location.protocol === 'file:'
+    ? 'Opened from a file path. Run <b>python server.py</b> in this folder and open <b>localhost:8000</b> so the camera and the rakhi model can load.'
+    : 'Solo mode needs nothing but your camera. Rooms connect the two of you directly.';
+  DIAG.mode = 'landing';
+}
+
+renderDiag();
+requestAnimationFrame(tick);
+log('boot complete — protocol ' + location.protocol + ', secure=' + window.isSecureContext);
+})();
+</script>
+</body>
+</html>
