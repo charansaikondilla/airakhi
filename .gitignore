@@ -2,3 +2,8 @@
 
 # Personal test captures (contain your face) — not project content.
 rakhi-moment*.jpg
+
+# Built by .github/workflows/deploy-pages.yml on every push — generated,
+# not source. Committing this led to stale, out-of-date deploys before.
+dist/
+dist.zip
