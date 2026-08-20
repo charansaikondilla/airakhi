@@ -22,48 +22,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # Same script Netlify runs (netlify.toml), so both deploys always serve
+      # the identical dist/. It verifies its own output and fails the build
+      # if anything required is missing.
       - name: Build dist/
-        run: |
-          set -euo pipefail
-          rm -rf dist
-          mkdir -p dist
-
-          # The app itself, served both as the site root and under its own
-          # name (some links/bookmarks may point at the filename directly).
-          cp ar_rakhi_premium.html dist/index.html
-          cp ar_rakhi_premium.html dist/ar_rakhi_premium.html
-          cp ar_rakhi_link.html dist/ar_rakhi_link.html
-
-          # Every .glb both HTML files load at runtime — see the README's
-          # "Where to plug in your own assets" and each file's own
-          # RAKHI_MODEL_URL / PENDANT_STYLES entries.
-          cp rakhi-1.glb rakhi-2.glb butterfly-rakhi.glb \
-             spidey-rakhi.glb tiger-rakhi.glb panda-rakhi.glb \
-             object_0.glb dist/
-
-          cp -r assets dist/assets
-
-          # GitHub Pages runs everything through Jekyll by default, which
-          # ignores files/folders starting with "_" — harmless here today,
-          # but this is the standard guard against it silently mangling a
-          # future asset named that way.
-          touch dist/.nojekyll
-
-      - name: Verify build
-        run: |
-          set -euo pipefail
-          required="dist/index.html dist/ar_rakhi_premium.html dist/ar_rakhi_link.html \
-            dist/rakhi-1.glb dist/rakhi-2.glb dist/butterfly-rakhi.glb \
-            dist/spidey-rakhi.glb dist/tiger-rakhi.glb dist/panda-rakhi.glb \
-            dist/object_0.glb dist/assets dist/.nojekyll"
-          for f in $required; do
-            if [ ! -e "$f" ]; then
-              echo "::error::missing from dist/: $f"
-              exit 1
-            fi
-          done
-          echo "all required files present:"
-          ls -la dist/
+        run: bash build.sh
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

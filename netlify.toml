@@ -1,4 +1,8 @@
+# dist/ is generated, never committed (see .gitignore), so a Git-connected
+# deploy has to build it here — without this command Netlify would find an
+# empty publish directory and deploy a 404. Same script GitHub Pages runs.
 [build]
+  command = "bash build.sh"
   publish = "dist"
 
 [[headers]]

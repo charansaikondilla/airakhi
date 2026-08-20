@@ -3,6 +3,11 @@
 # Personal test captures (contain your face) — not project content.
 rakhi-moment*.jpg
 
+# Bug-report screenshots dropped into assets/ while debugging — notes, not
+# site content, and they'd be publicly served if they reached a deploy.
+assets/buttons problems.png
+assets/error-of fullscreen.png
+
 # Built by .github/workflows/deploy-pages.yml on every push — generated,
 # not source. Committing this led to stale, out-of-date deploys before.
 dist/

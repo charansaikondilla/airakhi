@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#1A060C">
 <title>Bandhan — Tie the Rakhi, Together</title>
 <!-- Premium build: depth-occluded band, metric hand sizing, always-on manual
@@ -25,7 +25,16 @@
   --ease:cubic-bezier(.22,.61,.36,1);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
-html,body{margin:0;padding:0;min-height:100%;}
+html,body{margin:0;padding:0;min-height:100%;overscroll-behavior-y:none;}
+/* iOS Safari rubber-band fix: while the full-screen camera stage is open,
+   a stray swipe still scrolls/bounces the (taller) landing-page document
+   underneath it, and Safari can briefly reveal that background past the
+   edges of the position:fixed stage before repainting — the "gaps around
+   the camera view" bug. Locking the body to the viewport while the stage
+   is active removes the scrollable area entirely, so there is nothing
+   left for a swipe to bounce. Restored on exit so the landing/invite
+   screens keep scrolling normally. */
+body.stage-locked{position:fixed;left:0;right:0;overflow:hidden;width:100%;}
 body{
   background:var(--lacquer); color:var(--ivory); font-family:var(--sans);
   font-size:15px; line-height:1.5; overflow-x:hidden;
@@ -83,7 +92,6 @@ h1 em{font-style:italic;}
 
 /* ── Style picker — compact, a small segmented control, not a card block ── */
 .style-row{display:flex;align-items:center;justify-content:center;gap:9px;margin:0 auto 14px;flex-wrap:wrap;}
-#stageStyleRow{margin:10px auto 0;}
 .style-seg[data-selected]{cursor:default;}
 .style-row-label{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ivory-faint);}
 .style-pill{display:inline-flex;flex-wrap:wrap;background:rgba(0,0,0,.32);border:1px solid var(--line);
@@ -165,6 +173,105 @@ button{font:inherit;cursor:pointer;border:none;}
   object-fit:cover;background:#0B0305;box-shadow:0 8px 22px -8px #000;transform:scaleX(-1);display:none;}
 #pipVideo.show{display:block;}
 
+/* ── Live/tying view: full-screen, immersive — the video fills the real
+   screen during the actual moment instead of sitting in the same padded
+   card as the pre-call setup screens. Controls float over it, the same
+   overlay pattern the badge/hud/ritual pieces already use. Landing and
+   invite screens are untouched — this only applies while #viewStage is the
+   active (non-.hidden) view. */
+#viewStage{position:fixed;inset:0;z-index:40;background:#0B0305;}
+#viewStage .stage{position:absolute;inset:0;width:100%;height:100%;
+  border-radius:0;border:none;box-shadow:none;aspect-ratio:auto;}
+#viewStage #pipVideo{bottom:calc(150px + env(safe-area-inset-bottom));}
+/* The cam-gate card centers itself in the full .stage now, which — on a
+   short viewport — can center it right into the floating controls below.
+   Extra bottom padding keeps it centered in the space ABOVE them instead. */
+#viewStage .cam-gate{padding-bottom:210px;}
+
+.always-hidden{display:none !important;}
+
+/* hud — instructions, as a compact card at the header, below the status
+   badge. Auto-width (not a full-width bar), so it only takes as much room
+   as the text needs, and sits in its own zone up top with nothing else
+   sharing that space — it can't overlap the footer controls below. */
+#viewStage .hud{position:absolute;left:50%;top:calc(52px + env(safe-area-inset-top));
+  transform:translateX(-50%);max-width:82%;width:max-content;bottom:auto;z-index:8;
+  background:rgba(11,3,5,.62);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1px solid var(--line);border-radius:14px;padding:9px 16px;
+  text-align:center;box-shadow:0 8px 22px -12px rgba(0,0,0,.7);}
+#viewStage .hud .why{display:block;color:var(--ivory-dim);}
+
+/* exit — a plain corner icon instead of a full-width bottom bar. */
+.exit-corner{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;z-index:12;
+  width:32px;height:32px;border-radius:50%;background:rgba(11,3,5,.68);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);
+  color:var(--gold-lit);font-size:14px;display:grid;place-items:center;padding:0;}
+
+/* ── Footer: three small circles (place-by-hand · shutter · change design),
+   the same row a real camera app uses — a primary shutter flanked by two
+   secondary controls, nothing full-width, nothing stacked. ── */
+.footer-row{position:absolute;left:0;right:0;z-index:13;
+  bottom:calc(16px + env(safe-area-inset-bottom));
+  display:flex;align-items:center;justify-content:center;gap:26px;}
+.footer-circle{width:50px;height:50px;border-radius:50%;padding:0;flex:none;
+  background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.5);
+  backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+  display:grid;place-items:center;font-size:21px;line-height:1;color:var(--ivory);
+  box-shadow:0 6px 16px -8px rgba(0,0,0,.55);}
+.footer-circle:active{transform:scale(.9);background:rgba(255,255,255,.22);}
+.footer-circle.armed{background:rgba(240,206,106,.24);border-color:var(--line-lit);color:var(--gold-pale);}
+/* This reassurance line ("Nothing leaves this device…") would need to sit
+   right under the hud card, whose height changes with how much it's
+   saying — two independently-positioned floating boxes stacking reliably
+   without overlapping needs one to actually contain the other, which
+   setHud()'s innerHTML overwrite doesn't allow for cheaply. Simpler and
+   in line with "fewer things on screen" anyway: it's still set in JS
+   (harmless), just not shown as a separate floating element here. */
+#viewStage #stageNote{display:none;}
+
+/* Manual shutter — a bare camera emoji, no background at all, by request:
+   it floats directly over the video, distinguished only by its own shadow. */
+.shutter-btn{width:62px;height:62px;border-radius:50%;padding:0;flex:none;
+  background:none;border:none;box-shadow:none;
+  display:grid;place-items:center;font-size:30px;line-height:1;
+  filter:drop-shadow(0 2px 6px rgba(0,0,0,.85));}
+.shutter-btn:active{transform:scale(.9);}
+
+/* ── Style picker — the six designs as a horizontally scrollable row of
+   circles, hidden until the footer's own 🪢 button opens it (tap again to
+   close). Sits just above the footer row so the two never compete. ── */
+.style-strip{position:absolute;left:0;right:0;z-index:12;
+  bottom:calc(84px + env(safe-area-inset-bottom));
+  display:none;gap:14px;padding:4px 18px;
+  overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+.style-strip::-webkit-scrollbar{display:none;}
+.style-strip.show{display:flex;}
+.style-circle{flex:none;width:54px;height:54px;border-radius:50%;padding:2px;
+  background:rgba(11,3,5,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  border:2px solid transparent;display:grid;place-items:center;}
+.style-circle[data-selected]{border-color:var(--gold-lit);box-shadow:0 0 0 2px rgba(240,206,106,.28);}
+.style-circle .style-thumb{width:100%;height:100%;font-size:22px;}
+
+/* ── Live fit correction — small, collapsed by default ── */
+.fit-adjust{position:absolute;top:56px;right:12px;z-index:9;}
+.fit-toggle{background:rgba(11,3,5,.68);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1px solid var(--line);color:var(--gold-lit);font-size:11px;letter-spacing:.04em;
+  padding:6px 11px;border-radius:999px;white-space:nowrap;cursor:pointer;}
+.fit-panel{display:none;margin-top:6px;background:rgba(11,3,5,.86);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border:1px solid var(--line-lit);border-radius:var(--r-sm);padding:10px 12px;min-width:152px;
+  box-shadow:0 14px 34px -14px #000;}
+.fit-panel.show{display:block;}
+.fit-row{display:flex;align-items:center;gap:8px;}
+.fit-row + .fit-row{margin-top:8px;}
+.fit-label{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ivory-faint);flex:1;}
+.fit-btn{width:26px;height:26px;border-radius:50%;border:1px solid var(--line-lit);
+  background:rgba(240,206,106,.1);color:var(--gold-lit);font-size:15px;line-height:1;
+  display:grid;place-items:center;cursor:pointer;flex:none;padding:0;}
+.fit-btn:active{transform:scale(.9);background:rgba(240,206,106,.22);}
+.fit-val{font-size:10.5px;color:var(--ivory-dim);min-width:48px;text-align:center;
+  font-variant-numeric:tabular-nums;}
+
 .badge{position:absolute;top:12px;left:12px;z-index:8;display:flex;align-items:center;gap:6px;
   background:rgba(11,3,5,.68);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   border:1px solid var(--line);color:var(--gold-lit);font-size:10.5px;letter-spacing:.14em;
@@ -223,10 +330,18 @@ button{font:inherit;cursor:pointer;border:none;}
   font-variant-numeric:tabular-nums;}
 
 /* ── Celebration ── */
-.celebration{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;
-  flex-direction:column;text-align:center;padding:26px;
+.celebration{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:flex-start;
+  flex-direction:column;text-align:center;
+  padding:calc(26px + env(safe-area-inset-top)) 26px calc(26px + env(safe-area-inset-bottom));
+  overflow-y:auto;-webkit-overflow-scrolling:touch;
   background:radial-gradient(ellipse at 50% 34%,rgba(94,18,32,.9),rgba(11,3,5,.95));
   backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);}
+/* Centres when it fits, scrolls when it doesn't. justify-content:center
+   would clip the top out of reach on a short iPhone — the photo plus four
+   actions overflow there — and no amount of scrolling recovers it. Auto
+   margins on the end children centre the same way without that trap. */
+.celebration > :first-child{margin-top:auto;}
+.celebration > :last-child{margin-bottom:auto;}
 .celebration.show{display:flex;animation:fade .5s var(--ease);}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 .celebration h2{font-family:var(--serif);font-weight:400;color:var(--gold-lit);font-size:29px;margin:14px 0 8px;}
@@ -330,7 +445,17 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;color:var
 
   <!-- ══ INVITE ══ -->
   <div id="viewInvite" class="card hidden">
-    <h2 class="card-title">Send this to your sibling</h2>
+    <!-- Asked before the link is ever shared, not after — this is what lets
+         the rest of the host's screen (title, "they joined" / "they left"
+         messages) say "your brother" or "your sister" instead of the
+         generic "sibling". Brother is the default/first option since it's
+         the far more common case for this ritual; switching to Sister is
+         one tap for anyone tying for a sister instead. -->
+    <div class="style-pill" id="recipientPill" role="group" aria-label="Who is this rakhi for?">
+      <button class="style-seg" id="recipientBrother" data-recipient="brother" type="button">🧑 Brother</button>
+      <button class="style-seg" id="recipientSister" data-recipient="sister" type="button">👧 Sister</button>
+    </div>
+    <h2 class="card-title" id="inviteTitle">Send this to your brother</h2>
     <p class="card-sub">One link, one room. It opens straight into the live view.</p>
     <div class="linkrow">
       <input id="inviteLink" readonly placeholder="Creating room…">
@@ -381,22 +506,70 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;color:var
           <button class="btn btn-gold" id="camGateBtn" type="button">Enable camera &amp; mic</button>
         </div>
       </div>
-    </div>
-    <button class="btn btn-tie hidden" id="tieBtn">Wind the Rakhi</button>
-    <button class="btn btn-ghost" id="manualBtn">Place the rakhi by hand</button>
-    <div class="style-row" id="stageStyleRow">
-      <span class="style-row-label">Switch to</span>
-      <div class="style-pill">
-        <button class="style-seg" id="stageStyleCord" data-style="cord" type="button"><span class="style-thumb icon thumb-cord">🪢</span>Cord</button>
-        <button class="style-seg" id="stageStyleFlower" data-style="flower" type="button"><span class="style-thumb icon thumb-flower">🌸</span>Flower</button>
-        <button class="style-seg" id="stageStyleButterfly" data-style="butterfly" type="button"><span class="style-thumb icon thumb-butterfly">🦋</span>Butterfly</button>
-        <button class="style-seg" id="stageStyleSpidey" data-style="spidey" type="button"><span class="style-thumb thumb-spidey"></span>Spidey</button>
-        <button class="style-seg" id="stageStyleTiger" data-style="tiger" type="button"><span class="style-thumb thumb-tiger"></span>Tiger</button>
-        <button class="style-seg" id="stageStylePanda" data-style="panda" type="button"><span class="style-thumb thumb-panda"></span>Panda</button>
+
+      <!-- Live fit correction — the on-screen wrist tracking is a best
+           estimate, not a body scan; camera angle, sleeve length, and lighting
+           all shift where "right" actually is. Rather than guess one fixed
+           number that's wrong for someone, this lets whoever is watching the
+           screen close the gap themselves, in real time. Defaults to no
+           change (1.0× / 0 offset) until touched, so nobody sees a
+           difference unless they open it. -->
+      <div class="fit-adjust" id="fitAdjust">
+        <button class="fit-toggle" id="fitToggle" type="button" aria-label="Adjust rakhi fit">⚙ Fit</button>
+        <div class="fit-panel" id="fitPanel">
+          <div class="fit-row">
+            <span class="fit-label">Size</span>
+            <button class="fit-btn" id="fitSmaller" type="button" aria-label="Smaller">−</button>
+            <span class="fit-val" id="fitSizeVal">100%</span>
+            <button class="fit-btn" id="fitBigger" type="button" aria-label="Bigger">+</button>
+          </div>
+          <div class="fit-row">
+            <span class="fit-label">Seat</span>
+            <button class="fit-btn" id="fitTowardHand" type="button" aria-label="Move toward the hand">↑</button>
+            <span class="fit-val" id="fitSeatVal">centred</span>
+            <button class="fit-btn" id="fitTowardElbow" type="button" aria-label="Move toward the elbow">↓</button>
+          </div>
+        </div>
       </div>
+
+      <!-- Small corner exit — a plain "leave" doesn't need a full bottom bar;
+           a corner icon like every other app uses. -->
+      <button class="exit-corner" id="exitBtn" type="button" aria-label="Leave">✕</button>
+
+      <!-- tieBtn: the real tie action lives on this element (all the JS
+           state — disabled/text/progress — sets it), but it's the popup's
+           own button (#tiePopupBtn, same triggerTie()) that's ever shown to
+           the person. Kept in the DOM and permanently hidden rather than
+           removed, since removing it would break every one of those state
+           updates (they'd throw against a missing element). -->
+      <button class="btn btn-tie hidden always-hidden" id="tieBtn">Wind the Rakhi</button>
+
+      <!-- Rakhi picker — collapsed behind one small circular button; tap it
+           to open a horizontally scrollable strip of the designs (tap again
+           to close), instead of six labelled buttons sitting open the whole
+           time. The buttons themselves are unchanged (.style-seg, same
+           selection logic in syncStyleButtons()) — only how they're grouped
+           and shown is new. -->
+      <div class="style-strip" id="stageStyleRow">
+        <button class="style-seg style-circle" id="stageStyleCord" data-style="cord" type="button" aria-label="Woven Cord"><span class="style-thumb icon thumb-cord">🪢</span></button>
+        <button class="style-seg style-circle" id="stageStyleFlower" data-style="flower" type="button" aria-label="Flower Charm"><span class="style-thumb icon thumb-flower">🌸</span></button>
+        <button class="style-seg style-circle" id="stageStyleButterfly" data-style="butterfly" type="button" aria-label="Butterfly"><span class="style-thumb icon thumb-butterfly">🦋</span></button>
+        <button class="style-seg style-circle" id="stageStyleSpidey" data-style="spidey" type="button" aria-label="Spidey"><span class="style-thumb thumb-spidey"></span></button>
+        <button class="style-seg style-circle" id="stageStyleTiger" data-style="tiger" type="button" aria-label="Tiger"><span class="style-thumb thumb-tiger"></span></button>
+        <button class="style-seg style-circle" id="stageStylePanda" data-style="panda" type="button" aria-label="Panda"><span class="style-thumb thumb-panda"></span></button>
+      </div>
+
+      <!-- Footer — three small circles: place-by-hand, capture, change
+           design. The shutter has no background at all, by request; the
+           other two keep a faint translucent circle so they still read as
+           tappable over a bright video background. -->
+      <div class="footer-row" id="stageControls">
+        <button class="footer-circle" id="manualBtn" type="button" aria-label="Place the rakhi by hand">✋</button>
+        <button class="shutter-btn" id="shutterBtn" type="button" aria-label="Take a photo">📷</button>
+        <button class="footer-circle" id="styleToggle" type="button" aria-label="Change rakhi design">🪢</button>
+      </div>
+      <p class="note" id="stageNote"></p>
     </div>
-    <button class="btn btn-ghost" id="exitBtn">Leave</button>
-    <p class="note" id="stageNote"></p>
   </div>
 </div>
 
@@ -471,14 +644,17 @@ window.addEventListener('unhandledrejection', e => {
 const $ = id => document.getElementById(id);
 const els = {};
 ['ambient','viewLanding','viewInvite','viewStage','modeSolo','modeHost','modeJoin','landingNote',
- 'inviteLink','copyBtn','hostWait','cancelHost','stage','stageVideo','shadowCanvas','glCanvas',
+ 'inviteLink','copyBtn','hostWait','cancelHost','inviteTitle','recipientPill','recipientBrother','recipientSister',
+ 'stage','stageVideo','shadowCanvas','glCanvas',
  'fxCanvas','tapLayer','pipVideo','dot','badgeText','ritual','ritualFill','ritualLabel','hud',
  'sizeBadge','sizeLetter','sizeMM','styleCord','styleFlower','styleButterfly','styleSpidey','styleTiger','stylePanda',
  'camPill','camPillDot','camPillText','camGate','camGateMsg','camGateBtn',
  'stageStyleRow','stageStyleCord','stageStyleFlower','stageStyleButterfly','stageStyleSpidey','stageStyleTiger','stageStylePanda',
  'tieBtn','manualBtn','exitBtn','stageNote','celebration','photoPreview','savePhotoBtn','celClose',
  'confettiCanvas','captureCanvas','diagBtn','diag','diagTable','diagClose',
- 'tiePopup','tiePopupBtn','tiePopupClose','tieAgainBtn','celLeaveBtn'
+ 'tiePopup','tiePopupBtn','tiePopupClose','tieAgainBtn','celLeaveBtn','stageControls','shutterBtn','styleToggle',
+ 'fitAdjust','fitToggle','fitPanel','fitSmaller','fitBigger','fitSizeVal',
+ 'fitTowardHand','fitTowardElbow','fitSeatVal'
 ].forEach(k => els[k] = $(k));
 
 function renderDiag(){
@@ -647,6 +823,60 @@ const STYLE_LABEL = { cord: 'Woven Cord', flower: 'Flower Charm', butterfly: 'Bu
 let STYLE = VALID_STYLES.includes(localStorage.getItem('bandhanStyle'))
   ? localStorage.getItem('bandhanStyle') : 'cord';
 let styleBuilt = null; // which style the live scene was actually built for
+
+/* ── Recipient — who the host is tying this for ──────────────────────────
+   Chosen on the invite screen, before the link is shared. Purely a wording
+   choice (the host's own screen says "your brother"/"your sister" instead
+   of the generic "sibling" once they joined or left) — it never reaches
+   the guest's device or changes any tracking/tie behaviour, so there is
+   nothing here that can desync the two sides or fail silently. Brother is
+   the default: the far more common case for this ritual, and picking
+   nothing at all should still read correctly for most hosts. */
+const RECIPIENT_LABEL = { brother: 'brother', sister: 'sister' };
+let recipient = 'brother';
+function recipientNoun(){ return RECIPIENT_LABEL[recipient] || 'sibling'; }
+function syncRecipientButtons(){
+  els.recipientBrother.toggleAttribute('data-selected', recipient === 'brother');
+  els.recipientSister.toggleAttribute('data-selected', recipient === 'sister');
+  els.inviteTitle.textContent = 'Send this to your ' + recipientNoun();
+}
+els.recipientBrother.onclick = () => { recipient = 'brother'; syncRecipientButtons(); };
+els.recipientSister.onclick  = () => { recipient = 'sister';  syncRecipientButtons(); };
+syncRecipientButtons();
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   2c · LIVE FIT CORRECTION
+   Wrist-size and wrist-seat estimation (§6 below) is a best estimate from
+   2D landmarks, not a body scan — camera angle, sleeve length and lighting
+   all shift where "correctly fitted" actually lands for a given person and
+   setup. Rather than hand-pick one fixed number that's wrong for someone,
+   this is a small multiplier/offset the person watching the screen can nudge
+   in real time, on top of the base formula, until it looks right. Defaults
+   to no change (1.0× size, 0 seat offset) until touched, and persists per
+   device once set, since the right nudge for one camera stays right.
+   ═══════════════════════════════════════════════════════════════════════════ */
+const FIT_SCALE_MIN = 0.7, FIT_SCALE_MAX = 1.4, FIT_SCALE_STEP = 0.04;
+const FIT_SEAT_MIN = -0.15, FIT_SEAT_MAX = 0.15, FIT_SEAT_STEP = 0.02;
+let FIT = { scale: 1, seat: 0 };
+try {
+  const savedFit = JSON.parse(localStorage.getItem('bandhanFit') || 'null');
+  if (savedFit && Number.isFinite(savedFit.scale) && Number.isFinite(savedFit.seat)){
+    FIT.scale = clamp(savedFit.scale, FIT_SCALE_MIN, FIT_SCALE_MAX);
+    FIT.seat  = clamp(savedFit.seat,  FIT_SEAT_MIN,  FIT_SEAT_MAX);
+  }
+} catch(e){ /* a corrupt saved value just falls back to the safe default */ }
+function saveFit(){ try { localStorage.setItem('bandhanFit', JSON.stringify(FIT)); } catch(e){} }
+function renderFit(){
+  els.fitSizeVal.textContent = Math.round(FIT.scale * 100) + '%';
+  els.fitSeatVal.textContent = Math.abs(FIT.seat) < 0.005 ? 'centred'
+    : (FIT.seat < 0 ? 'toward hand' : 'toward elbow');
+}
+els.fitToggle.onclick = () => els.fitPanel.classList.toggle('show');
+els.fitSmaller.onclick = () => { FIT.scale = clamp(FIT.scale - FIT_SCALE_STEP, FIT_SCALE_MIN, FIT_SCALE_MAX); renderFit(); saveFit(); };
+els.fitBigger.onclick  = () => { FIT.scale = clamp(FIT.scale + FIT_SCALE_STEP, FIT_SCALE_MIN, FIT_SCALE_MAX); renderFit(); saveFit(); };
+els.fitTowardHand.onclick  = () => { FIT.seat = clamp(FIT.seat - FIT_SEAT_STEP, FIT_SEAT_MIN, FIT_SEAT_MAX); renderFit(); saveFit(); };
+els.fitTowardElbow.onclick = () => { FIT.seat = clamp(FIT.seat + FIT_SEAT_STEP, FIT_SEAT_MIN, FIT_SEAT_MAX); renderFit(); saveFit(); };
+renderFit();
 
 /* ═══════════════════════════════════════════════════════════════════════════
    3 · RITUAL TIMELINE (seconds)
@@ -1352,6 +1582,34 @@ function clipToGoodHemisphere(geometry, goodZMin){
   return { geometry: out, keptTris: keptPos.length / 9, totalTris: triCount };
 }
 
+/** Every clipped-pendant style (flower, butterfly, spidey, tiger, panda)
+ *  keeps only its photographed/built face — clipToGoodHemisphere above
+ *  throws the rest away, and verified directly against the .glb files,
+ *  none of them have any geometry closing the back (spidey/tiger/panda are
+ *  a flat face cap + a rim band with the back left completely open; flower/
+ *  butterfly are single-photo reconstructions with nothing behind the
+ *  photographed hemisphere). Left alone, that's an open shell: rotate the
+ *  wrist and the pendant reads as a hole where it should still be a rakhi —
+ *  exactly the failure fitting requirement 12 calls out. A plain gold
+ *  backing disc closes it, the same way a real medallion pendant has a
+ *  decorated face and a plain metal back, not artwork on both sides. */
+function addPendantBackCap(group, cfg){
+  const box = new THREE.Box3().setFromObject(group);
+  if (box.isEmpty()) return;
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  const capRadius = Math.max(size.x, size.y) / 2 * 0.97;   // nests just inside the silhouette edge
+  if (!(capRadius > 0)) return;
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0xD9B341, metalness: 0.82, roughness: 0.32,
+    emissive: 0x2A1808, emissiveIntensity: 0.22, side: THREE.DoubleSide
+  });
+  const cap = new THREE.Mesh(new THREE.CircleGeometry(capRadius, 40), mat);
+  cap.rotation.y = Math.PI;                                  // face the unphotographed side
+  cap.position.set(center.x, center.y, box.min.z - 0.001);   // a hair behind, no z-fighting with the rim
+  group.add(cap);
+}
+
 function loadClippedPendant(styleKey){
   const cfg = PENDANT_STYLES[styleKey];
   // Same stale-load guard as loadPendant() — see its comment for why.
@@ -1393,6 +1651,7 @@ function loadClippedPendant(styleKey){
         });
         if (!parts.length) throw new Error('GLB contained no meshes');
         const g = new THREE.Group(); parts.forEach(p => g.add(p));
+        addPendantBackCap(g, cfg);
         // Rigid, not bent: model's +Z (the good face) → rig's +Y (radially
         // outward at θ=0, directly in front of the wrist). No per-vertex
         // bending — bending would distort a reconstruction that has no real
@@ -1455,6 +1714,23 @@ if (window.ResizeObserver) new ResizeObserver(resizeStage).observe(els.stage);
    ═══════════════════════════════════════════════════════════════════════════ */
 const LM = { WRIST:0, INDEX:5, MIDDLE:9, RING:13, PINKY:17 };
 
+// Scale sanity bounds (fitting requirement 18): the rakhi's on-screen radius,
+// in stage pixels, must never be allowed to run away in either direction —
+// a single bad detection must not render an invisible speck or a rakhi that
+// swallows the whole frame. radiusMax() scales with the stage so it stays
+// sensible across window sizes.
+const RADIUS_MIN_PX = 16;
+const radiusMax = () => Math.max(RADIUS_MIN_PX, Math.min(stageW, stageH) * 0.45);
+
+// Outlier-rejection bounds (requirement 17): the largest plausible frame-to-
+// frame change for a *real* hand. Generous on purpose — fast genuine motion
+// (the "fast movement" acceptance test) must never be mistaken for a glitch,
+// so these only catch measurements no real wrist could produce in ~1/30s.
+const JUMP_FACTOR   = 4.0;   // wrist can't jump more than 4× its own current span in one frame
+const JUMP_FLOOR_PX = 90;    // …but always allow at least this many px, for a small/near hand
+const SPAN_RATIO_MAX = 3.5;  // on-screen size can't more than ~3.5× or shrink to <1/3.5× in one frame
+const REJECT_TIMEOUT = 0.35; // stop rejecting after this long — treat it as real motion, not a glitch
+
 const hand = {
   seen:false, lastSeen:0,
   // filtered landmark positions, in stage pixels (z in the same pixel scale)
@@ -1465,8 +1741,14 @@ const hand = {
   pos:new THREE.Vector3(), quat:new THREE.Quaternion(), radius:0,
   targetPos:new THREE.Vector3(), targetQuat:new THREE.Quaternion(), targetRadius:0,
   ready:false, manual:false, manualPt:null,
-  sizeClass:null, palmMM:0, pendantK:1
+  sizeClass:null, palmMM:0, pendantK:1,
+  // last-accepted RAW (pre-filter) wrist/span, used only for outlier rejection —
+  // deliberately separate from the filtered values above so a rejected frame
+  // never contaminates the 1€ filters' own internal derivative state
+  rawWristPrev:new THREE.Vector3(), rawSpanPrev:0, rawSeeded:false, rejectSince:0
 };
+const _rawWrist = new THREE.Vector3(), _rawIndex = new THREE.Vector3(),
+      _rawMiddle = new THREE.Vector3(), _rawPinky = new THREE.Vector3();
 
 /** True hand size, in millimetres.
  *
@@ -1599,6 +1881,12 @@ function onHands(res){
   if (!list || !list.length){
     if (now - hand.lastSeen > 0.7){
       hand.seen = false;
+      // Forces the NEXT detection to snap in fresh (like a first lock) rather
+      // than glide over from wherever it was left before tracking dropped —
+      // fitting requirement 19, clean reacquisition instead of a stale-position
+      // flash when the wrist reappears somewhere else on screen.
+      hand.ready = false;
+      hand.rawSeeded = false;
       els.sizeBadge.classList.remove('show');   // a stale measurement is worse than none
       DIAG.hand = '—';
     }
@@ -1606,11 +1894,47 @@ function onHands(res){
   }
   const L = list[0];
   classifyHand(res.multiHandWorldLandmarks && res.multiHandWorldLandmarks[0], now);
-  if (!mapToStage(L[LM.WRIST].x,  L[LM.WRIST].y,  L[LM.WRIST].z,  hand.wrist))  return;
-  if (!mapToStage(L[LM.INDEX].x,  L[LM.INDEX].y,  L[LM.INDEX].z,  hand.index))  return;
-  if (!mapToStage(L[LM.MIDDLE].x, L[LM.MIDDLE].y, L[LM.MIDDLE].z, hand.middle)) return;
-  if (!mapToStage(L[LM.PINKY].x,  L[LM.PINKY].y,  L[LM.PINKY].z,  hand.pinky))  return;
 
+  // Map this frame's RAW landmarks first, before anything touches the 1€
+  // filters below — outlier rejection has to run on the unfiltered signal,
+  // otherwise a single bad detection still gets blended into the filters'
+  // own internal smoothing state even when we go on to "reject" it.
+  if (!mapToStage(L[LM.WRIST].x,  L[LM.WRIST].y,  L[LM.WRIST].z,  _rawWrist))  return;
+  if (!mapToStage(L[LM.INDEX].x,  L[LM.INDEX].y,  L[LM.INDEX].z,  _rawIndex))  return;
+  if (!mapToStage(L[LM.MIDDLE].x, L[LM.MIDDLE].y, L[LM.MIDDLE].z, _rawMiddle)) return;
+  if (!mapToStage(L[LM.PINKY].x,  L[LM.PINKY].y,  L[LM.PINKY].z,  _rawPinky))  return;
+  const rawSpanNow = _rawIndex.distanceTo(_rawPinky);
+  if (!(rawSpanNow > 4)) return;                     // implausible — ignore this frame
+
+  // ── outlier rejection (fitting requirement 17) ──────────────────────────
+  // "If MediaPipe suddenly produces an impossible wrist measurement... don't
+  // immediately use it... keep previous stable transform." A real wrist can't
+  // teleport across the frame or change size several-fold between two frames
+  // ~1/30s apart, so a jump past these bounds is treated as a bad detection,
+  // not real motion — the rig just holds its last good transform for this
+  // frame. REJECT_TIMEOUT is the safety valve: if it keeps "looking bad" for
+  // more than an eyeblink, that's real fast motion, not a glitch, and we stop
+  // rejecting rather than freezing the rakhi during a genuine fast movement.
+  if (hand.rawSeeded){
+    const jumpLimit = Math.max(JUMP_FLOOR_PX, hand.rawSpanPrev * JUMP_FACTOR);
+    const jump = _rawWrist.distanceTo(hand.rawWristPrev);
+    const spanRatio = rawSpanNow / Math.max(hand.rawSpanPrev, 1);
+    const looksBad = jump > jumpLimit || spanRatio > SPAN_RATIO_MAX || spanRatio < 1/SPAN_RATIO_MAX;
+    if (looksBad){
+      if (!hand.rejectSince) hand.rejectSince = now;
+      if (now - hand.rejectSince < REJECT_TIMEOUT){
+        hand.seen = true; hand.lastSeen = now;   // a hand is still there — just don't trust this frame
+        DIAG.wrist = 'locked (held — noisy frame)';
+        return;
+      }
+      // been "bad" for too long to still be a glitch — accept it as real motion
+    }
+  }
+  hand.rejectSince = 0;
+  hand.rawWristPrev.copy(_rawWrist); hand.rawSpanPrev = rawSpanNow; hand.rawSeeded = true;
+
+  hand.wrist.copy(_rawWrist); hand.index.copy(_rawIndex);
+  hand.middle.copy(_rawMiddle); hand.pinky.copy(_rawPinky);
   filters.wrist.filter(hand.wrist, now);  filters.index.filter(hand.index, now);
   filters.middle.filter(hand.middle, now); filters.pinky.filter(hand.pinky, now);
 
@@ -1642,8 +1966,10 @@ function onHands(res){
   hand.targetQuat.setFromRotationMatrix(_v.m);
 
   // ── size and seat ──────────────────────────────────────────────────────
-  hand.targetRadius = hand.span * 0.44;
-  hand.targetPos.copy(hand.wrist).addScaledVector(_v.Z, -hand.span * 0.30);
+  // Requirement 18: clamp so a bad reading can never render a vanishing or
+  // frame-swallowing rakhi, whatever got past outlier rejection above.
+  hand.targetRadius = clamp(hand.span * 0.44 * FIT.scale, RADIUS_MIN_PX, radiusMax());
+  hand.targetPos.copy(hand.wrist).addScaledVector(_v.Z, -hand.span * (0.30 + FIT.seat));
 
   if (!hand.ready){                                  // first lock — snap, don't glide in
     hand.pos.copy(hand.targetPos); hand.quat.copy(hand.targetQuat);
@@ -1672,9 +1998,10 @@ function setManual(on, why){
   els.manualBtn.classList.remove('hidden');
   els.manualBtn.classList.toggle('armed', hand.manual);
   els.tapLayer.classList.toggle('aiming', hand.manual);
-  els.manualBtn.textContent = hand.manual
-    ? 'Placing by hand — tap the wrist  ✕'
-    : 'Place the rakhi by hand';
+  // Short icon toggle, not a sentence — the full explanation already goes
+  // through setHud() below, which is what's actually meant to be read.
+  els.manualBtn.textContent = hand.manual ? '✕' : '✋';
+  els.manualBtn.setAttribute('aria-label', hand.manual ? 'Cancel manual placement' : 'Place the rakhi by hand');
   if (!hand.manual) hand.manualPt = null;
   if (why) setHud('<b>' + why + '</b>', hand.manual
     ? 'Tap the wrist in the video, then drag to nudge it into place.'
@@ -1688,7 +2015,7 @@ const MANUAL_BASIS = new THREE.Matrix4().makeBasis(
   new THREE.Vector3(0,1,0), new THREE.Vector3(0,0,1), new THREE.Vector3(1,0,0));
 function placeManual(px, py){
   hand.targetPos.set(px - stageW/2, stageH/2 - py, 0);
-  hand.targetRadius = Math.min(stageW, stageH) * 0.115;
+  hand.targetRadius = Math.min(stageW, stageH) * 0.115 * FIT.scale;
   hand.targetQuat.setFromRotationMatrix(MANUAL_BASIS);
   if (!hand.ready){
     hand.pos.copy(hand.targetPos); hand.quat.copy(hand.targetQuat);
@@ -1707,8 +2034,8 @@ function armTie(){
   if (tied || armed) return;
   armed = true;                                   // set regardless, so the HUD settles
   if (role !== 'guest'){
-    els.tieBtn.classList.remove('hidden');
-    els.tiePopup.classList.add('show');
+    els.tieBtn.classList.remove('hidden');   // stays functional, just not shown — see .stage-controls #tieBtn in CSS
+    els.tiePopup.classList.add('show');      // the one visible tie control
   }
 }
 
@@ -2121,10 +2448,25 @@ function attachPip(stream, muted){
   playMedia(els.pipVideo);
   els.hud.classList.add('narrow');
 }
+let lockedScrollY = 0;
+function lockBodyScroll(lock){
+  const body = document.body;
+  if (lock === body.classList.contains('stage-locked')) return;
+  if (lock){
+    lockedScrollY = window.scrollY || window.pageYOffset || 0;
+    body.style.top = -lockedScrollY + 'px';
+    body.classList.add('stage-locked');
+  } else {
+    body.classList.remove('stage-locked');
+    body.style.top = '';
+    window.scrollTo(0, lockedScrollY);
+  }
+}
 function show(view){
   els.viewLanding.classList.toggle('hidden', view !== 'landing');
   els.viewInvite .classList.toggle('hidden', view !== 'invite');
   els.viewStage  .classList.toggle('hidden', view !== 'stage');
+  lockBodyScroll(view === 'stage');
   if (view === 'stage') requestAnimationFrame(resizeStage);
 }
 function setHud(main, why){
@@ -2150,17 +2492,19 @@ async function startSolo(){
 async function startHost(){
   role = 'host'; DIAG.mode = 'host (tying)';
   show('invite');
+  els.hostWait.textContent = 'Checking camera & microphone…';
   if (!await getCamera()){ show('landing'); return; }
   if (!HAS.peer){
     toast('Room service unavailable', 'PeerJS did not load. Solo mode still works offline.', 'bad');
     show('landing'); return;
   }
+  els.hostWait.textContent = 'Camera ready — setting up your room…';
   DIAG.peer = 'registering…';
   peer = new Peer(undefined, { debug:0 });
   peer.on('open', id => {
     els.inviteLink.value = location.origin + location.pathname + '#room=' + id;
     DIAG.peer = 'room ' + id.slice(0,8);
-    els.hostWait.textContent = 'Waiting for them to open the link…';
+    els.hostWait.textContent = 'Room ready. Waiting for them to open the link…';
     log('room open ' + id);
   });
   peer.on('error', err => {
@@ -2170,6 +2514,7 @@ async function startHost(){
   });
   peer.on('connection', conn => { dataConn = conn; conn.on('data', onPeerData); });
   peer.on('call', call => {
+    els.hostWait.textContent = 'Your ' + recipientNoun() + ' has joined — connecting video…';
     mediaCall = call;
     call.answer(localStream);
     call.on('stream', remote => goLive(remote, false));
@@ -2179,7 +2524,7 @@ async function startHost(){
     // frame with no explanation.
     call.on('close', () => {
       setHud('<b>They left the call.</b>', 'Press “Leave” whenever you’re ready, or send a fresh invite link.');
-      toast('Call ended', 'Your sibling disconnected.', 'warn');
+      toast('Call ended', 'Your ' + recipientNoun() + ' disconnected.', 'warn');
     });
   });
 }
@@ -2195,6 +2540,8 @@ async function startHost(){
    connection it never got to attempt the first time. */
 let pendingGuestHostId = null;
 async function guestConnect(hostId){
+  setBadge('Checking');
+  setHud('Checking camera & microphone…');
   if (!await getCamera()) return false;      // gate stays up; retry calls this again
   // The receiver watches their OWN wrist — that is where the rakhi lands.
   attachStage(localStream, true, true);
@@ -2202,10 +2549,13 @@ async function guestConnect(hostId){
   startTracking();
   if (!HAS.peer){ toast('Room service unavailable', 'PeerJS did not load.', 'bad'); return false; }
   if (peer) return true;                     // already connecting/connected — don't double-create
+  setBadge('Connecting');
+  setHud('Camera ready.', 'Connecting to the room service…');
   DIAG.peer = 'connecting…';
   peer = new Peer(undefined, { debug:0 });
   peer.on('open', () => {
-    setHud('Connecting to your sibling…');
+    setBadge('Calling');
+    setHud('Room service connected.', 'Calling your sibling…');
     mediaCall = peer.call(hostId, localStream);
     mediaCall.on('stream', remote => { attachPip(remote, false); setBadge('Live','live');
       setHud('Hold your wrist toward the camera.', 'They will wind the thread from their side.'); });
@@ -2229,8 +2579,6 @@ async function startGuest(hostId){
   role = 'guest'; DIAG.mode = 'guest (receiving)';
   pendingGuestHostId = hostId;
   show('stage'); resizeStage();
-  setBadge('Joining');
-  setHud('Starting your camera…');
   await guestConnect(hostId);
 }
 
@@ -2270,15 +2618,25 @@ function onPeerData(msg){
  *  is why the thread and pendant came out soft — you cannot invent detail that
  *  was never rasterised. Rendering the same scene again at the target size
  *  costs one frame and produces genuinely sharp geometry. */
-function renderGLAt(w, h){
+/** `focus`, when given, temporarily shifts+narrows the orthographic frustum
+ *  to the same wrist-centred, zoomed window capturePhoto() crops the video
+ *  and shadow/effects layers to — see the big comment in capturePhoto() for
+ *  why all of these have to move together. `null` renders the normal,
+ *  un-shifted framing (the original behaviour). Always restored in `finally`,
+ *  same discipline as the pixel-ratio/size restore already here. */
+function renderGLAt(w, h, focus){
   if (!renderer || contextLost) return null;
   const prevPR = renderer.getPixelRatio();
+  const prevL = camera.left, prevR = camera.right, prevT = camera.top, prevB = camera.bottom;
   try {
-    // Only the drawing buffer grows. The orthographic frustum stays matched to
-    // the stage, because the rig is positioned in stage pixels — touching the
-    // camera here would shrink the rakhi into the corner of the photo.
     renderer.setPixelRatio(1);
     renderer.setSize(w, h, false);
+    if (focus){
+      const halfW = (stageW / 2) / focus.zoom, halfH = (stageH / 2) / focus.zoom;
+      camera.left = focus.x - halfW; camera.right = focus.x + halfW;
+      camera.top  = focus.y + halfH; camera.bottom = focus.y - halfH;
+      camera.updateProjectionMatrix();
+    }
     renderer.render(scene, camera);
     const out = document.createElement('canvas');
     out.width = w; out.height = h;
@@ -2288,9 +2646,13 @@ function renderGLAt(w, h){
     log('hi-res GL pass failed: ' + e.message);
     return null;
   } finally {
-    // always restore, or the live stage is left at capture resolution
+    // always restore, or the live stage is left at capture resolution/framing
     renderer.setPixelRatio(prevPR);
     renderer.setSize(stageW, stageH, false);
+    if (focus){
+      camera.left = prevL; camera.right = prevR; camera.top = prevT; camera.bottom = prevB;
+      camera.updateProjectionMatrix();
+    }
   }
 }
 
@@ -2299,6 +2661,8 @@ function renderGLAt(w, h){
  *  background, no color grade shifting what the camera actually saw, no
  *  frame/wordmark drawn over it. What was live is what gets saved; the
  *  rakhi is the only thing this function adds. */
+const CAPTURE_ZOOM = 1.18;   // how much closer a wrist-framed photo gets than the live tracking view
+
 async function capturePhoto(){
   try {
     const v = els.stageVideo;
@@ -2308,29 +2672,69 @@ async function capturePhoto(){
     const c = els.captureCanvas; c.width = w; c.height = h;
     const x = c.getContext('2d');
 
-    // Cover-crop at the video's own resolution — same framing as the live
-    // stage, not stretched to the canvas.
+    // When a wrist is actively tracked, frame the photo on it — closer and
+    // centred on the rakhi, instead of a flat replay of the live camera's own
+    // framing (which is optimised for tracking, not for a keepsake photo).
+    // The video, the shadow/effects canvases, and the 3D render each use a
+    // DIFFERENT coordinate space (native video pixels; stage pixels;
+    // camera-frustum world units). The crop window is resolved exactly ONCE,
+    // here, in stage-pixel space, then every layer below converts that SAME
+    // resolved window into its own space. An earlier version let each layer
+    // clamp against its own bounds independently — verified (with a
+    // synthetic coordinate test, not eyeballing) that near an edge, the
+    // video's native frame and the stage's own bounds clamp by different
+    // amounts, so the layers silently drift apart in the final photo. This
+    // is why there's one shared window instead. With no wrist tracked,
+    // everything falls back to the exact old behaviour: full frame, centred,
+    // unzoomed.
+    const zoomed = hand.ready && hand.seen && stageW > 0 && stageH > 0 && hand.radius > 0;
+    let scx = 0, scy = 0, scropW = stageW, scropH = stageH;
+    if (zoomed){
+      const wristX = hand.pos.x + stageW / 2, wristY = stageH / 2 - hand.pos.y;
+      scropW = stageW / CAPTURE_ZOOM; scropH = stageH / CAPTURE_ZOOM;
+      scx = clamp(wristX - scropW / 2, 0, Math.max(0, stageW - scropW));
+      scy = clamp(wristY - scropH / 2, 0, Math.max(0, stageH - scropH));
+    }
+
+    // ── video layer — convert the resolved window to native video pixels ──
     const vw = v.videoWidth || w, vh = v.videoHeight || h;
-    const s = Math.max(w / vw, h / vh);
-    const rw = vw * s, rh = vh * s;
+    // same "cover" scale mapToStage() uses to fit this video onto the stage
+    const coverS = Math.max(stageW / vw, stageH / vh);
+    const rw = vw * coverS, rh = vh * coverS;
+    // a stage-space point -> native video pixels, undoing the mirror flip
+    // first (the video source itself is never actually mirrored, only its
+    // on-screen display is) and the cover-fit's own centring offset
+    const toNativeX = px => { const u = mirrorStage ? (stageW - px) : px; return (u + (rw - stageW) / 2) / coverS; };
+    const toNativeY = py => (py + (rh - stageH) / 2) / coverS;
+    const nxA = toNativeX(scx), nxB = toNativeX(scx + scropW);
+    const cropW = scropW / coverS, cropH = scropH / coverS;
+    const sx = clamp(Math.min(nxA, nxB), 0, Math.max(0, vw - cropW));
+    const sy = clamp(toNativeY(scy), 0, Math.max(0, vh - cropH));
+    const fitS = Math.max(w / cropW, h / cropH);
+    const dw = cropW * fitS, dh = cropH * fitS, dx = (w - dw) / 2, dy = (h - dh) / 2;
     x.save();
     if (mirrorStage){ x.translate(w, 0); x.scale(-1, 1); }
-    try { x.drawImage(v, (w - rw)/2, (h - rh)/2, rw, rh); } catch(e){}
+    try { x.drawImage(v, sx, sy, cropW, cropH, dx, dy, dw, dh); } catch(e){}
     x.restore();
 
+    // ── shadow / effects layers — already in this same stageW×stageH pixel
+    //    space (drawShadow()/drawGuide() draw hand.pos into it directly,
+    //    never mirrored), so the resolved window applies with no conversion ──
     if (SUPPORTS_MULTIPLY && els.shadowCanvas.width){
       x.globalAlpha = 0.8; x.globalCompositeOperation = 'multiply';
-      x.drawImage(els.shadowCanvas, 0, 0, w, h);
+      x.drawImage(els.shadowCanvas, scx, scy, scropW, scropH, 0, 0, w, h);
       x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
     }
 
-    const gl = renderGLAt(w, h);
+    // ── 3D layer — the resolved window's own centre, as a camera-frustum shift ──
+    const focusX = scx + scropW / 2 - stageW / 2, focusY = stageH / 2 - (scy + scropH / 2);
+    const gl = renderGLAt(w, h, zoomed ? { x: focusX, y: focusY, zoom: CAPTURE_ZOOM } : null);
     if (gl) x.drawImage(gl, 0, 0);
-    else if (els.glCanvas.width) x.drawImage(els.glCanvas, 0, 0, w, h);
+    else if (els.glCanvas.width) x.drawImage(els.glCanvas, scx, scy, scropW, scropH, 0, 0, w, h);
 
     if (els.fxCanvas.width){
       x.globalCompositeOperation = 'screen';
-      x.drawImage(els.fxCanvas, 0, 0, w, h);
+      x.drawImage(els.fxCanvas, scx, scy, scropW, scropH, 0, 0, w, h);
       x.globalCompositeOperation = 'source-over';
     }
 
@@ -2339,15 +2743,92 @@ async function capturePhoto(){
     els.savePhotoBtn.href = url;
     els.savePhotoBtn.setAttribute('download', 'rakhi-moment.jpg');
     els.savePhotoBtn.style.display = '';
-    DIAG.photo = w + '×' + h + ' · full frame';
-    log('photo captured at ' + w + '×' + h);
+    DIAG.photo = w + '×' + h + (zoomed ? ' · framed on wrist' : ' · full frame');
+    log('photo captured at ' + w + '×' + h + (zoomed ? ' (wrist-framed)' : ' (no wrist tracked)'));
+    return url;
   } catch(e){
     log('photo failed: ' + e.message);
     DIAG.photo = 'failed';
     els.savePhotoBtn.style.display = 'none';
     toast('Photo could not be saved', 'The moment still happened — the rakhi is tied.', 'warn');
+    return null;
   }
 }
+
+/** The manual shutter button — a photo any time, not only the automatic one
+ *  at the end of the ritual. Goes through the exact same capturePhoto() as
+ *  the celebration screen (identical framing/quality — never a second, less
+ *  tested code path), then saves immediately rather than opening a review
+ *  screen, which would otherwise read as "the ritual finished" mid-session.
+ *  `busy` blocks a double-tap from starting a second capture while the
+ *  hi-res render pass (which briefly resizes the shared renderer) is still
+ *  running — capturePhoto() itself is synchronous once started, so this
+ *  only guards against two separate taps, not a real mid-render race. */
+/* iOS Safari ignores an <a download> whose href is a data: URL — the tap
+   does nothing at all and the photo is silently lost, which is exactly the
+   moment this whole app exists for. There is no feature test for it (the
+   attribute is present, just not honoured), so this is the one place a
+   platform check is the honest answer. The share sheet is iOS's real
+   "Save Image" path; every other browser keeps the plain download it
+   already had. */
+const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) ||
+               (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+/** Returns true when the photo has been handed off to the OS (saved, or the
+ *  share sheet was opened and the person closed it themselves — both mean
+ *  "don't now also fire a download that won't work"). */
+async function sharePhoto(dataUrl){
+  if (!navigator.canShare || typeof File === 'undefined') return false;
+  let file;
+  try {
+    const blob = await (await fetch(dataUrl)).blob();
+    file = new File([blob], 'rakhi-moment.jpg', { type:'image/jpeg' });
+  } catch(e){ log('photo file build failed: ' + e.message); return false; }
+  if (!navigator.canShare({ files:[file] })) return false;
+  try { await navigator.share({ files:[file] }); return true; }
+  catch(e){ return !!(e && e.name === 'AbortError'); }
+}
+
+function downloadPhoto(dataUrl){
+  const a = document.createElement('a');
+  a.href = dataUrl; a.download = 'rakhi-moment.jpg';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+/** Single save path for both the shutter and the celebration screen's
+ *  button, so neither can be the one that quietly fails on a phone. */
+async function savePhoto(dataUrl){
+  if (IS_IOS && await sharePhoto(dataUrl)) return;
+  try {
+    downloadPhoto(dataUrl);
+    toast('Photo saved', IS_IOS ? 'Press and hold the photo to add it to Photos.' : 'Check your downloads.', 'ok');
+  } catch(e){
+    log('photo save failed: ' + e.message);
+    toast('Could not save automatically', 'Press and hold the photo to save it.', 'warn');
+  }
+}
+
+let shutterBusy = false;
+async function manualCapture(){
+  if (shutterBusy || !sceneReady) return;
+  shutterBusy = true;
+  els.shutterBtn.disabled = true;
+  try {
+    const url = await capturePhoto();
+    if (url) await savePhoto(url);
+  } finally {
+    shutterBusy = false;
+    els.shutterBtn.disabled = false;
+  }
+}
+els.shutterBtn.onclick = manualCapture;
+els.savePhotoBtn.addEventListener('click', e => {
+  if (!IS_IOS) return;                       // the plain anchor download works
+  const url = els.savePhotoBtn.getAttribute('href');
+  if (!url) return;
+  e.preventDefault();
+  savePhoto(url);
+});
 
 function launchConfetti(){
   const c = els.confettiCanvas, x = c.getContext('2d');
@@ -2415,7 +2896,12 @@ function launchConfetti(){
    the camera starts it just records the choice; once the scene exists it
    live-swaps the rig — camera, hand tracking and any call stay connected. */
 function syncStyleButtons(){
-  document.querySelectorAll('.style-seg').forEach(btn => {
+  // [data-style] on purpose, not every .style-seg: the invite screen's
+  // brother/sister pill borrows the same segmented-control styling, and a
+  // bare .style-seg selector would clear its selection every time a rakhi
+  // style is synced — including once at boot, leaving that choice looking
+  // unmade while the title already said "brother".
+  document.querySelectorAll('.style-seg[data-style]').forEach(btn => {
     btn.toggleAttribute('data-selected', btn.dataset.style === STYLE);
   });
 }
@@ -2426,6 +2912,11 @@ syncStyleButtons();   // reflect whatever localStorage / the default resolved to
 [els.styleSpidey, els.stageStyleSpidey].forEach(b => b && (b.onclick = () => rebuildRigForStyle('spidey')));
 [els.styleTiger, els.stageStyleTiger].forEach(b => b && (b.onclick = () => rebuildRigForStyle('tiger')));
 [els.stylePanda, els.stageStylePanda].forEach(b => b && (b.onclick = () => rebuildRigForStyle('panda')));
+// Collapse the picker back down once a design is actually chosen — it only
+// needs to stay open long enough to make the choice.
+els.styleToggle.onclick = () => els.stageStyleRow.classList.toggle('show');
+document.querySelectorAll('#stageStyleRow .style-seg').forEach(b =>
+  b.addEventListener('click', () => els.stageStyleRow.classList.remove('show')));
 
 els.modeSolo.onclick = () => startSolo();
 els.modeHost.onclick = () => startHost();
