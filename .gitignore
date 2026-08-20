@@ -12,3 +12,8 @@ assets/error-of fullscreen.png
 # not source. Committing this led to stale, out-of-date deploys before.
 dist/
 dist.zip
+
+# Razorpay secret key lives here for local dev (server/.env.example is the
+# committed template) — must never reach the repo.
+server/.env
+server/node_modules/

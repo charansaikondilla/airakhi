@@ -134,6 +134,37 @@ h1 em{font-style:italic;}
 .cam-gate-card p{font-size:12px;color:var(--ivory-dim);line-height:1.55;margin:0 0 16px;}
 .cam-gate-card .btn{margin-top:0;}
 
+/* ── Premium unlock — a paid gate on the Spidey/Tiger/Panda designs, paid
+   for once per browser via Razorpay. See the big comment above
+   PREMIUM_STYLES in the script for what this can and can't guarantee. ── */
+.style-seg.locked{position:relative;opacity:.82;}
+.style-seg.locked .style-lock{position:absolute;top:-5px;right:-5px;font-size:10px;line-height:1;
+  background:rgba(11,3,5,.9);border:1px solid var(--line-lit);border-radius:50%;
+  width:16px;height:16px;display:grid;place-items:center;}
+.style-circle.locked .style-lock{width:14px;height:14px;font-size:9px;top:-3px;right:-3px;}
+.style-seg .style-lock{display:none;}
+.style-seg.locked .style-lock{display:grid;}
+
+.paywall{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;
+  padding:22px;background:rgba(11,3,5,.88);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  text-align:center;}
+.paywall.show{display:flex;}
+.paywall-card{position:relative;max-width:280px;width:100%;
+  background:rgba(15,4,7,.92);border:1px solid var(--line-lit);border-radius:var(--r-lg);
+  padding:24px 20px 20px;box-shadow:0 22px 50px -18px #000, inset 0 1px 0 rgba(251,243,228,.06);
+  animation:popIn .42s var(--ease);}
+.paywall-close{position:absolute;top:8px;right:10px;background:none;border:none;color:var(--ivory-faint);
+  font-size:15px;line-height:1;cursor:pointer;padding:4px;}
+.paywall-close:hover{color:var(--gold-lit);}
+.paywall-icon{font-size:28px;margin-bottom:8px;}
+.paywall-card b{display:block;color:var(--gold-lit);font-family:var(--serif);font-size:18px;
+  font-weight:400;margin-bottom:6px;}
+.paywall-card p{font-size:12.5px;color:var(--ivory-dim);line-height:1.55;margin:0 0 16px;}
+.paywall-card .btn{margin-top:0;}
+.paywall-note{margin-top:12px !important;font-size:11px !important;
+  color:var(--ivory-faint) !important;min-height:14px;}
+.paywall-note.bad{color:var(--bad) !important;}
+
 button{font:inherit;cursor:pointer;border:none;}
 .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
   font-size:15px;font-weight:600;border-radius:var(--r-md);padding:14px 18px;margin-top:10px;
@@ -412,9 +443,9 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;color:var
         <button class="style-seg" id="styleCord" data-style="cord" type="button"><span class="style-thumb icon thumb-cord">🪢</span>Woven Cord</button>
         <button class="style-seg" id="styleFlower" data-style="flower" type="button"><span class="style-thumb icon thumb-flower">🌸</span>Flower Charm</button>
         <button class="style-seg" id="styleButterfly" data-style="butterfly" type="button"><span class="style-thumb icon thumb-butterfly">🦋</span>Butterfly</button>
-        <button class="style-seg" id="styleSpidey" data-style="spidey" type="button"><span class="style-thumb thumb-spidey"></span>Spidey</button>
-        <button class="style-seg" id="styleTiger" data-style="tiger" type="button"><span class="style-thumb thumb-tiger"></span>Tiger</button>
-        <button class="style-seg" id="stylePanda" data-style="panda" type="button"><span class="style-thumb thumb-panda"></span>Panda</button>
+        <button class="style-seg" id="styleSpidey" data-style="spidey" type="button"><span class="style-thumb thumb-spidey"></span>Spidey<span class="style-lock" aria-hidden="true">🔒</span></button>
+        <button class="style-seg" id="styleTiger" data-style="tiger" type="button"><span class="style-thumb thumb-tiger"></span>Tiger<span class="style-lock" aria-hidden="true">🔒</span></button>
+        <button class="style-seg" id="stylePanda" data-style="panda" type="button"><span class="style-thumb thumb-panda"></span>Panda<span class="style-lock" aria-hidden="true">🔒</span></button>
       </div>
     </div>
     <button class="cam-pill" id="camPill" type="button">
@@ -554,9 +585,9 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;color:var
         <button class="style-seg style-circle" id="stageStyleCord" data-style="cord" type="button" aria-label="Woven Cord"><span class="style-thumb icon thumb-cord">🪢</span></button>
         <button class="style-seg style-circle" id="stageStyleFlower" data-style="flower" type="button" aria-label="Flower Charm"><span class="style-thumb icon thumb-flower">🌸</span></button>
         <button class="style-seg style-circle" id="stageStyleButterfly" data-style="butterfly" type="button" aria-label="Butterfly"><span class="style-thumb icon thumb-butterfly">🦋</span></button>
-        <button class="style-seg style-circle" id="stageStyleSpidey" data-style="spidey" type="button" aria-label="Spidey"><span class="style-thumb thumb-spidey"></span></button>
-        <button class="style-seg style-circle" id="stageStyleTiger" data-style="tiger" type="button" aria-label="Tiger"><span class="style-thumb thumb-tiger"></span></button>
-        <button class="style-seg style-circle" id="stageStylePanda" data-style="panda" type="button" aria-label="Panda"><span class="style-thumb thumb-panda"></span></button>
+        <button class="style-seg style-circle" id="stageStyleSpidey" data-style="spidey" type="button" aria-label="Spidey"><span class="style-thumb thumb-spidey"></span><span class="style-lock" aria-hidden="true">🔒</span></button>
+        <button class="style-seg style-circle" id="stageStyleTiger" data-style="tiger" type="button" aria-label="Tiger"><span class="style-thumb thumb-tiger"></span><span class="style-lock" aria-hidden="true">🔒</span></button>
+        <button class="style-seg style-circle" id="stageStylePanda" data-style="panda" type="button" aria-label="Panda"><span class="style-thumb thumb-panda"></span><span class="style-lock" aria-hidden="true">🔒</span></button>
       </div>
 
       <!-- Footer — three small circles: place-by-hand, capture, change
@@ -570,6 +601,20 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;color:var
       </div>
       <p class="note" id="stageNote"></p>
     </div>
+  </div>
+</div>
+
+<!-- ══ PREMIUM PAYWALL ══ Reachable from the landing picker and the in-stage
+     picker alike (both call openPaywall()), so it lives outside either
+     view's own container. -->
+<div class="paywall" id="paywall">
+  <div class="paywall-card">
+    <button class="paywall-close" id="paywallClose" type="button" aria-label="Dismiss">✕</button>
+    <div class="paywall-icon">🔒</div>
+    <b>Unlock Premium Designs</b>
+    <p>Spidey, Tiger &amp; Panda — a one-time ₹99 unlock for this browser.</p>
+    <button class="btn btn-gold" id="paywallPayBtn" type="button">Pay ₹99 &amp; Unlock</button>
+    <p class="paywall-note" id="paywallNote"></p>
   </div>
 </div>
 
@@ -602,6 +647,7 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;color:var
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 
 <script>
 "use strict";
@@ -654,7 +700,8 @@ const els = {};
  'confettiCanvas','captureCanvas','diagBtn','diag','diagTable','diagClose',
  'tiePopup','tiePopupBtn','tiePopupClose','tieAgainBtn','celLeaveBtn','stageControls','shutterBtn','styleToggle',
  'fitAdjust','fitToggle','fitPanel','fitSmaller','fitBigger','fitSizeVal',
- 'fitTowardHand','fitTowardElbow','fitSeatVal'
+ 'fitTowardHand','fitTowardElbow','fitSeatVal',
+ 'paywall','paywallClose','paywallPayBtn','paywallNote'
 ].forEach(k => els[k] = $(k));
 
 function renderDiag(){
@@ -682,13 +729,14 @@ setInterval(() => { if (els.diag.classList.contains('show')) renderDiag(); }, 70
 
 /* ── Library availability ─────────────────────────────────────────────── */
 const HAS = {
-  three:   typeof THREE !== 'undefined',
-  gltf:    typeof THREE !== 'undefined' && typeof THREE.GLTFLoader !== 'undefined',
-  peer:    typeof Peer  !== 'undefined',
-  hands:   typeof Hands !== 'undefined'
+  three:    typeof THREE !== 'undefined',
+  gltf:     typeof THREE !== 'undefined' && typeof THREE.GLTFLoader !== 'undefined',
+  peer:     typeof Peer  !== 'undefined',
+  hands:    typeof Hands !== 'undefined',
+  razorpay: typeof Razorpay !== 'undefined'
 };
 log('libs three=' + HAS.three + ' gltf=' + HAS.gltf + ' peer=' + HAS.peer +
-    ' hands=' + HAS.hands);
+    ' hands=' + HAS.hands + ' razorpay=' + HAS.razorpay);
 /* Every allocation below this point touches THREE. If the library did not
    arrive, stop here with a readable explanation instead of throwing a wall of
    ReferenceErrors and leaving a blank page. */
@@ -823,6 +871,39 @@ const STYLE_LABEL = { cord: 'Woven Cord', flower: 'Flower Charm', butterfly: 'Bu
 let STYLE = VALID_STYLES.includes(localStorage.getItem('bandhanStyle'))
   ? localStorage.getItem('bandhanStyle') : 'cord';
 let styleBuilt = null; // which style the live scene was actually built for
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   2b-i · PREMIUM UNLOCK — Razorpay-gated designs
+   Spidey/Tiger/Panda are paid, once per browser, via the standalone payment
+   API in server/ (see server/README-PAYMENTS.md). Two honest limits, worth
+   knowing rather than discovering later:
+   1. This site has no accounts/login, so "unlocked" is stored in this
+      browser's localStorage, not on a server tied to a person. It does not
+      sync across devices, and it does not survive clearing browser data.
+   2. It is not DRM. Signature verification (server/index.js) stops someone
+      from *forging* a fake payment_id/signature pair client-side and having
+      the app believe them — that part is cryptographically solid. It does
+      NOT stop someone with devtools open from running
+      localStorage.setItem('bandhanPremiumUnlocked','true') by hand. No
+      client-side gate on a static site can prevent that; it would need a
+      server-checked session on every load, which means real accounts. For a
+      ₹99 seasonal unlock, that tradeoff is normal — most payment/paywall
+      demos and small indie unlocks work exactly this way.
+   ═══════════════════════════════════════════════════════════════════════════ */
+const PREMIUM_STYLES = ['spidey', 'tiger', 'panda'];
+const PREMIUM_PRICE_PAISE = 9900; // ₹99 — Razorpay amounts are always in paise
+function isPremiumUnlocked(){
+  return localStorage.getItem('bandhanPremiumUnlocked') === 'true';
+}
+function markPremiumUnlocked(){
+  try { localStorage.setItem('bandhanPremiumUnlocked', 'true'); } catch(e){}
+  refreshPremiumLocks();
+}
+function refreshPremiumLocks(){
+  const unlocked = isPremiumUnlocked();
+  [els.styleSpidey, els.stageStyleSpidey, els.styleTiger, els.stageStyleTiger,
+   els.stylePanda, els.stageStylePanda].forEach(b => b && b.classList.toggle('locked', !unlocked));
+}
 
 /* ── Recipient — who the host is tying this for ──────────────────────────
    Chosen on the invite screen, before the link is shared. Purely a wording
@@ -2906,12 +2987,155 @@ function syncStyleButtons(){
   });
 }
 syncStyleButtons();   // reflect whatever localStorage / the default resolved to, on boot
-[els.styleCord, els.stageStyleCord].forEach(b => b && (b.onclick = () => rebuildRigForStyle('cord')));
-[els.styleFlower, els.stageStyleFlower].forEach(b => b && (b.onclick = () => rebuildRigForStyle('flower')));
-[els.styleButterfly, els.stageStyleButterfly].forEach(b => b && (b.onclick = () => rebuildRigForStyle('butterfly')));
-[els.styleSpidey, els.stageStyleSpidey].forEach(b => b && (b.onclick = () => rebuildRigForStyle('spidey')));
-[els.styleTiger, els.stageStyleTiger].forEach(b => b && (b.onclick = () => rebuildRigForStyle('tiger')));
-[els.stylePanda, els.stageStylePanda].forEach(b => b && (b.onclick = () => rebuildRigForStyle('panda')));
+refreshPremiumLocks(); // reflect whatever unlock state localStorage already has, on boot
+
+/* Gate for the three paid styles — everything else about picking a style
+   (rebuildRigForStyle) is unchanged; this only decides whether to open the
+   paywall first. */
+function selectStyle(styleKey){
+  if (PREMIUM_STYLES.includes(styleKey) && !isPremiumUnlocked()){
+    openPaywall(styleKey);
+    return;
+  }
+  rebuildRigForStyle(styleKey);
+}
+[els.styleCord, els.stageStyleCord].forEach(b => b && (b.onclick = () => selectStyle('cord')));
+[els.styleFlower, els.stageStyleFlower].forEach(b => b && (b.onclick = () => selectStyle('flower')));
+[els.styleButterfly, els.stageStyleButterfly].forEach(b => b && (b.onclick = () => selectStyle('butterfly')));
+[els.styleSpidey, els.stageStyleSpidey].forEach(b => b && (b.onclick = () => selectStyle('spidey')));
+[els.styleTiger, els.stageStyleTiger].forEach(b => b && (b.onclick = () => selectStyle('tiger')));
+[els.stylePanda, els.stageStylePanda].forEach(b => b && (b.onclick = () => selectStyle('panda')));
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   PREMIUM PAYWALL — Razorpay Standard Checkout
+   Order creation and signature verification cannot happen in this file (or
+   any static HTML/JS): both need the Razorpay KEY_SECRET, which must never
+   reach a browser — anyone could read it from view-source and mint their
+   own "valid" payments. Those two steps live in the small standalone API in
+   server/ (server/index.js) instead; this file only ever talks to that API
+   and to Razorpay's own checkout.js modal, never to the secret itself.
+
+   PAYMENT_API_BASE points at that API. It defaults to a local server for
+   development ("can we test this locally right now?" — yes, this is how:
+   run `npm start` inside server/, then use the app normally). Before this
+   goes live for real users, change the URL below to wherever that server
+   ends up deployed (GitHub Pages itself cannot run it — see
+   server/README-PAYMENTS.md for exactly why, and where to deploy it). */
+const PAYMENT_API_BASE = window.BANDHAN_PAYMENT_API_BASE || 'http://localhost:4242';
+const RAZORPAY_KEY_ID  = 'rzp_test_TS9e1z0cmwCWH3'; // public by design — never the secret
+
+let pendingPremiumStyle = null;
+let paywallBusy = false;
+
+function openPaywall(styleKey){
+  pendingPremiumStyle = styleKey;
+  els.paywallNote.textContent = '';
+  els.paywallNote.classList.remove('bad');
+  els.paywallPayBtn.disabled = false;
+  els.paywall.classList.add('show');
+}
+function closePaywall(){
+  els.paywall.classList.remove('show');
+  pendingPremiumStyle = null;
+}
+els.paywallClose.onclick = closePaywall;
+
+async function startPremiumPayment(){
+  if (paywallBusy) return;
+  if (!HAS.razorpay){
+    els.paywallNote.textContent = 'Payment library did not load — check your connection and try again.';
+    els.paywallNote.classList.add('bad');
+    return;
+  }
+  paywallBusy = true;
+  els.paywallPayBtn.disabled = true;
+  els.paywallNote.classList.remove('bad');
+  els.paywallNote.textContent = 'Contacting payment server…';
+
+  let order;
+  try {
+    const res = await fetch(PAYMENT_API_BASE + '/api/create-order', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ amount: PREMIUM_PRICE_PAISE, currency: 'INR', receipt: 'premium-' + Date.now() })
+    });
+    if (!res.ok) throw new Error('server responded ' + res.status);
+    order = await res.json();
+    if (!order || !order.order_id) throw new Error('server response missing order_id');
+  } catch(e){
+    log('create-order failed: ' + e.message);
+    els.paywallNote.textContent = 'Could not start payment — is the payment server running at ' + PAYMENT_API_BASE + '?';
+    els.paywallNote.classList.add('bad');
+    paywallBusy = false;
+    els.paywallPayBtn.disabled = false;
+    return;
+  }
+
+  const finishBusy = () => { paywallBusy = false; els.paywallPayBtn.disabled = false; };
+
+  const rz = new Razorpay({
+    key: RAZORPAY_KEY_ID,
+    amount: order.amount,
+    currency: order.currency,
+    order_id: order.order_id,
+    name: 'Bandhan — Tie the Rakhi',
+    description: 'Unlock premium rakhi designs',
+    theme: { color: '#C0392B' },
+    handler: async (response) => {
+      els.paywallNote.classList.remove('bad');
+      els.paywallNote.textContent = 'Verifying payment…';
+      try {
+        const verifyRes = await fetch(PAYMENT_API_BASE + '/api/verify-payment', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            razorpay_order_id:   response.razorpay_order_id,
+            razorpay_payment_id: response.razorpay_payment_id,
+            razorpay_signature:  response.razorpay_signature
+          })
+        });
+        const result = await verifyRes.json().catch(() => ({}));
+        if (verifyRes.ok && result.success){
+          markPremiumUnlocked();
+          const styleKey = pendingPremiumStyle;
+          closePaywall();
+          toast('Premium unlocked', 'Spidey, Tiger & Panda are ready to use.', 'ok');
+          if (styleKey) rebuildRigForStyle(styleKey);
+          else syncStyleButtons();
+        } else {
+          log('verify-payment rejected: ' + JSON.stringify(result));
+          els.paywallNote.textContent = 'Payment could not be verified. If money was deducted, it will be auto-refunded by Razorpay — contact support otherwise.';
+          els.paywallNote.classList.add('bad');
+        }
+      } catch(e){
+        log('verify-payment request failed: ' + e.message);
+        els.paywallNote.textContent = 'Payment succeeded but the server could not be reached to confirm it. Do not pay again — reload and try “Pay” once more to re-verify.';
+        els.paywallNote.classList.add('bad');
+      } finally {
+        finishBusy();
+      }
+    },
+    modal: {
+      ondismiss: () => {
+        els.paywallNote.textContent = 'Payment cancelled.';
+        els.paywallNote.classList.remove('bad');
+        finishBusy();
+      }
+    }
+  });
+
+  rz.on('payment.failed', (resp) => {
+    const desc = (resp && resp.error && resp.error.description) || 'please try again.';
+    log('payment.failed: ' + desc);
+    els.paywallNote.textContent = 'Payment failed: ' + desc;
+    els.paywallNote.classList.add('bad');
+    finishBusy();
+  });
+
+  rz.open();
+}
+els.paywallPayBtn.onclick = startPremiumPayment;
+
 // Collapse the picker back down once a design is actually chosen — it only
 // needs to stay open long enough to make the choice.
 els.styleToggle.onclick = () => els.stageStyleRow.classList.toggle('show');
