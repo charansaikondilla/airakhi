@@ -70,7 +70,7 @@
       "@type": "Question",
       "name": "Is AiRakhi free for Raksha Bandhan?",
       "acceptedAnswer": { "@type": "Answer",
-        "text": "Picking a rakhi style is always free. Entering the live tying experience — trying it on yourself or hosting a room for your sibling — is a small one-time unlock per browser, at a ₹499 launch price." }
+        "text": "Picking a rakhi style is always free. Trying it on yourself gets 2 free tries; hosting a room to actually tie it with your brother or sister has no free tries. Past that, it's a small one-time unlock per browser, at a ₹499 launch price." }
     },
     {
       "@type": "Question",
@@ -349,9 +349,10 @@ h1 em{font-style:italic;}
   border:1px solid var(--line-lit);}
 .upcoming-label{margin-top:6px;font-size:12px;font-weight:600;color:var(--ivory-dim);}
 
-/* ── App-access paywall — gates entry (Try it on myself / Create a room),
-   paid once per browser via Razorpay. See the APP ACCESS UNLOCK comment in
-   the script for what this can and can't guarantee. ── */
+/* ── App-access paywall — gates "Create a room" (tying with a sibling)
+   unconditionally, and "Try it on myself" once its 2 free-per-IP tries run
+   out, paid once per browser via Razorpay. See the APP ACCESS UNLOCK
+   comment in the script for what this can and can't guarantee. ── */
 .paywall{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;
   padding:22px;background:rgba(11,3,5,.88);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
   text-align:center;}
@@ -701,6 +702,12 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;color:var
         <small>Generates one invite link. Sending it to your sister? She ties — you'll show your wrist instead.</small></span>
         <span class="chev">›</span>
       </button>
+      <button class="mode" id="modeDemo">
+        <span class="glyph">🎬</span>
+        <span class="body"><b>See the room demo <span class="pill">Free</span></b>
+        <small>What a live room with your brother or sister actually looks like — one camera, right now, no invite needed.</small></span>
+        <span class="chev">›</span>
+      </button>
       <div class="mode" id="modeJoin" style="display:none;cursor:default">
         <span class="glyph">✨</span>
         <span class="body"><b>You've been invited</b>
@@ -760,7 +767,7 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;color:var
       </details>
       <details>
         <summary>Is AiRakhi free for Raksha Bandhan?</summary>
-        <p>Picking a rakhi style is always free. Entering the live tying experience — trying it on yourself or hosting a room for your sibling — is a small one-time unlock per browser, at a ₹499 launch price.</p>
+        <p>Picking a rakhi style is always free. Trying it on yourself gets 2 free tries; hosting a room to actually tie it with your brother or sister has no free tries. Past that, it's a small one-time unlock per browser, at a ₹499 launch price.</p>
       </details>
       <details>
         <summary>Do I need to download an app to send a rakhi online?</summary>
@@ -936,16 +943,18 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;color:var
   </div>
 </div>
 
-<!-- ══ APP ACCESS PAYWALL ══ Gates entry (Try it on myself / Create a room),
-     not any specific rakhi design — see the APP ACCESS UNLOCK comment in the
-     script for why. Reachable from both landing buttons, so it lives outside
-     either view's own container. -->
+<!-- ══ APP ACCESS PAYWALL ══ Never any specific rakhi design. Gates
+     "Create a room" (tying with a sibling) unconditionally, and "Try it on
+     myself" once its 2 free-per-IP tries are used up (see solo-try.js and
+     consumeSoloTry()). See the APP ACCESS UNLOCK comment in the script for
+     why. Reachable from either landing button, so it lives outside either
+     view's own container. -->
 <div class="paywall" id="paywall">
   <div class="paywall-card">
     <button class="paywall-close" id="paywallClose" type="button" aria-label="Dismiss">✕</button>
     <div class="paywall-icon">🔒</div>
-    <b>Unlock Full Access</b>
-    <p>One-time unlock for this browser — every rakhi style, solo try-on, and hosting a room for your sibling. <b>₹499</b> launch price. Already unlocked before? Enter the same phone number — it's free, no payment needed.</p>
+    <b id="paywallTitle">Unlock Full Access</b>
+    <p id="paywallBody">One-time unlock for this browser. <b>₹499</b> launch price. Already unlocked before? Enter the same phone number — it's free, no payment needed.</p>
     <input type="text" id="paywallName" class="paywall-input" placeholder="Your name" autocomplete="name">
     <input type="tel" id="paywallPhone" class="paywall-input" placeholder="10-digit phone number" inputmode="numeric" autocomplete="tel" maxlength="10">
     <input type="text" id="paywallCoupon" class="paywall-input paywall-coupon" placeholder="Coupon code (optional)" autocomplete="off" autocapitalize="characters">
@@ -1025,7 +1034,7 @@ window.addEventListener('unhandledrejection', e => {
 
 const $ = id => document.getElementById(id);
 const els = {};
-['ambient','viewLanding','viewInvite','viewStage','modeSolo','modeHost','modeJoin','landingNote',
+['ambient','viewLanding','viewInvite','viewStage','modeSolo','modeHost','modeDemo','modeJoin','landingNote',
  'inviteLink','copyBtn','hostWait','cancelHost','inviteTitle','inviteRoleNote','recipientPill','recipientBrother','recipientSister',
  'shareRow','shareWhatsapp','shareNative','hostRetryBtn',
  'stage','stageVideo','shadowCanvas','glCanvas',
@@ -1041,7 +1050,8 @@ const els = {};
  'callInterruptPopup','callInterruptClose','callInterruptBtn',
  'fitAdjust','fitToggle','fitPanel','fitSmaller','fitBigger','fitSizeVal',
  'fitTowardHand','fitTowardElbow','fitSeatVal',
- 'paywall','paywallClose','paywallPayBtn','paywallNote','paywallCoupon','paywallName','paywallPhone'
+ 'paywall','paywallClose','paywallPayBtn','paywallNote','paywallCoupon','paywallName','paywallPhone',
+ 'paywallTitle','paywallBody'
 ].forEach(k => els[k] = $(k));
 
 function renderDiag(){
@@ -1215,10 +1225,12 @@ let styleBuilt = null; // which style the live scene was actually built for
 
 /* ═══════════════════════════════════════════════════════════════════════════
    2b-i · APP ACCESS UNLOCK — Razorpay-gated entry
-   Every rakhi style is free to pick. What's paid, once per browser via
-   Razorpay, is actually *entering* the ritual — tapping "Try it on myself"
-   or "Create a room" (see requestEntry() near the paywall code below).
-   Joining a room via someone else's invite link is never gated — the host
+   Every rakhi style is free to pick. "Try it on myself" — solo, on your
+   own wrist — gets 2 free tries per IP address (netlify/functions/
+   solo-try.js) before it needs the same unlock as "Create a room" —
+   actually tying it with a brother or sister live, which has no free tries
+   at all (see requestEntry() near the paywall code below). Joining a
+   room via someone else's invite link is also never gated — the host
    already paid for that room, so their sibling gets in free. Three honest
    limits, worth knowing rather than discovering later:
    1. On THIS device, "unlocked" is a flag in localStorage, not a session
@@ -2974,9 +2986,13 @@ async function enableCamera(fromGate){
     // Checked by actual stage visibility, not by `role` alone — role is never
     // reset on exit, so a stale 'solo' from a prior session would otherwise
     // start tracking in the background while still on the landing screen.
-    const onStage = ok && !els.viewStage.classList.contains('hidden') && role === 'solo';
+    // 'demo' (the room-practice mode) is included here for the same reason
+    // solo is — it's the other role that attaches its own local stream
+    // directly, with no peer connection to re-run.
+    const onStage = ok && !els.viewStage.classList.contains('hidden') && (role === 'solo' || role === 'demo');
     if (onStage){
       attachStage(localStream, true, true);
+      if (role === 'demo') attachPip(localStream, true);
       initThree();
       startTracking();
       setHud('<b>Camera on.</b>', 'Show the back of your wrist to the camera.');
@@ -3178,6 +3194,31 @@ async function startSolo(){
   attachStage(localStream, true, true);          // own camera — mirrored, muted
   initThree();
   setHud('Show the back of your wrist to the camera.', 'Fill about a third of the frame with your hand.');
+  startTracking();
+}
+
+/* ── Room demo ───────────────────────────────────────────────────────────────
+   A free, unlimited, always-available preview of what "Create a room" (the
+   paid, two-device experience) actually looks like — one device, one
+   camera, but laid out exactly like a live room: your wrist fills the main
+   stage the same way a sibling's would, and the same feed also fills the
+   small corner pip, standing in for "their" preview tile. It's genuinely
+   interactive (real hand tracking, real tie animation) — it just never
+   needs a second person or a second device to show the room's layout.
+   Reuses startSolo()'s exact camera/tracking code path, so this carries no
+   new risk there; the only difference is attachPip() also gets called. */
+async function startRoomDemo(){
+  role = 'demo'; myTieRole = 'tier'; DIAG.mode = 'demo (room preview, local)';
+  show('stage'); resizeStage();
+  setBadge('Demo', 'live');
+  setHud('Starting your camera…');
+  els.stageNote.textContent = 'Practice demo — one camera standing in for both of you. Nothing leaves this device.';
+  if (!await getCamera()) return;
+  attachStage(localStream, true, true);           // "their" tile, standing in — your own camera
+  attachPip(localStream, true);                    // "your" preview tile — same camera, corner thumbnail
+  initThree();
+  setHud('<b>This is what a live room looks like.</b>',
+    'Show the back of your wrist to the camera — the small corner video is what your sibling would see of you.');
   startTracking();
 }
 
@@ -3570,6 +3611,22 @@ async function capturePhoto(){
       x.globalCompositeOperation = 'source-over';
     }
 
+    // ── watermark — small, bottom-right, on every downloaded photo. Drawn
+    // dead last so nothing else in this function can paint over it. Sized
+    // relative to w so it stays proportionally small on every capture
+    // resolution rather than a fixed pixel size that would look huge on a
+    // narrower crop or tiny on a wide one.
+    x.save();
+    const wmSize = Math.max(14, Math.round(w * 0.024));
+    x.font = '600 ' + wmSize + 'px -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+    x.textAlign = 'right';
+    x.textBaseline = 'bottom';
+    x.shadowColor = 'rgba(0,0,0,.55)';
+    x.shadowBlur = Math.round(wmSize * 0.35);
+    x.fillStyle = 'rgba(251,243,228,.82)';
+    x.fillText('airakhi.online', w - Math.round(w * 0.025), h - Math.round(w * 0.025));
+    x.restore();
+
     const url = c.toDataURL('image/jpeg', 0.95);
     els.photoPreview.src = url; els.photoPreview.style.display = 'block';
     els.savePhotoBtn.href = url;
@@ -3824,6 +3881,20 @@ function openPaywall(entryAction){
   els.paywallNote.classList.remove('bad');
   els.paywallPayBtn.disabled = false;
   if (els.paywallCoupon) els.paywallCoupon.value = '';
+  // Same paywall, two honest reasons to land on it — solo ran out of its 2
+  // free-per-IP tries (see consumeSoloTry()), or room-hosting was tapped
+  // directly, which has no free tier at all. Either way, paying unlocks
+  // both forever (isAppUnlocked() doesn't distinguish), so the copy just
+  // explains why THIS visit hit the wall.
+  if (els.paywallTitle && els.paywallBody){
+    if (entryAction === 'solo'){
+      els.paywallTitle.textContent = 'Free Tries Used Up';
+      els.paywallBody.innerHTML = 'You\'ve used your 2 free solo tries on this network. One-time unlock for this browser — unlimited solo try-on, plus hosting a room to tie with your brother or sister, live. <b>₹499</b> launch price. Already unlocked before? Enter the same phone number — it\'s free, no payment needed.';
+    } else {
+      els.paywallTitle.textContent = 'Unlock Room Hosting';
+      els.paywallBody.innerHTML = 'One-time unlock for this browser — hosting a room to tie the rakhi with your brother or sister, live. <b>₹499</b> launch price. Already unlocked before? Enter the same phone number — it\'s free, no payment needed.';
+    }
+  }
   els.paywall.classList.add('show');
 }
 function closePaywall(){
@@ -3832,16 +3903,103 @@ function closePaywall(){
 }
 els.paywallClose.onclick = closePaywall;
 
-// Gate for entering the ritual itself — Try it on myself / Create a room.
-// Joining someone else's room via an invite link (startGuest, wired at the
-// bottom of this file) is never routed through here: the host already paid
-// for that room, so whoever they invite gets in free.
-function requestEntry(action){
+// Gate for entering the ritual itself. Solo try-on (your own wrist, your
+// own camera, nobody else involved) gets 2 free tries per IP address
+// (see netlify/functions/solo-try.js) before it needs the same unlock as
+// "Create a room" — actually tying with a sibling, which has no free tier
+// at all. Once unlocked (paid, or a matching phone number), both are free
+// forever and this never touches the network again. Joining someone else's
+// room via an invite link (startGuest, wired at the bottom of this file) is
+// also never routed through here: the host already paid for that room, so
+// whoever they invite gets in free.
+async function requestEntry(action){
+  if (action === 'solo'){
+    if (isAppUnlocked()){ startSolo(); return; }
+    await consumeSoloTry();
+    return;
+  }
   if (isAppUnlocked()){
-    if (action === 'solo') startSolo(); else startHost();
+    startHost();
     return;
   }
   openPaywall(action);
+}
+
+/** Checks (and, if allowed, consumes) one of the 2 free per-IP solo tries,
+ *  then either starts solo or opens the same paywall "Create a room" uses —
+ *  reusing it rather than building a second payment flow, since paying
+ *  unlocks everything either way (see isAppUnlocked() above).
+ *
+ *  Fails OPEN: if the network call itself fails (offline, Blobs hiccup,
+ *  function cold-start timeout), this lets solo through rather than
+ *  blocking a legitimate visitor over a backend problem — matching the
+ *  same "not DRM, best-effort" philosophy the APP ACCESS UNLOCK comment
+ *  documents for the paid unlock itself. Worst case with the network down,
+ *  free tries aren't metered for that one visit; nobody is ever locked out
+ *  by our own infrastructure hiccuping. */
+/* Two layers, doing two different jobs:
+ *
+ * 1. localStorage ('bandhanSoloTriesLocal') — the real gate for the normal
+ *    case, checked and updated instantly with no network round-trip. This
+ *    is what makes "camera permission got declined, tap try again" feel
+ *    right: it doesn't cost a real try (see below), and it never confuses
+ *    someone by counting a try that hasn't actually consumed a network
+ *    check yet.
+ *
+ * 2. netlify/functions/solo-try.js — an IP-keyed count in Netlify Blobs,
+ *    checked in the background on every real attempt. Netlify Blobs' only
+ *    consistency mode available to a classic function on this plan is
+ *    'eventual' (drift up to 60s — see the comment inside solo-try.js);
+ *    that's too laggy to be the SAME-SESSION gate a retry within a few
+ *    seconds needs, which is why it isn't layer 1. But it still does real
+ *    work: it's what stops someone from getting a fresh 2 tries just by
+ *    clearing localStorage or opening a private window on the same
+ *    network, once its count catches up. A local count that's already
+ *    maxed skips the network call below entirely — no reason to ask the
+ *    server something the browser already knows the answer to. */
+const SOLO_FREE_TRIES = 2;
+function localSoloTriesUsed(){
+  return parseInt(localStorage.getItem('bandhanSoloTriesLocal') || '0', 10) || 0;
+}
+function setLocalSoloTriesUsed(n){
+  try { localStorage.setItem('bandhanSoloTriesLocal', String(n)); } catch(e){}
+}
+
+async function consumeSoloTry(){
+  const usedLocally = localSoloTriesUsed();
+  if (usedLocally >= SOLO_FREE_TRIES){
+    openPaywall('solo');
+    return;
+  }
+
+  try {
+    const res = await fetch(PAYMENT_API_BASE + '/.netlify/functions/solo-try', { method: 'POST' });
+    if (!res.ok){ setLocalSoloTriesUsed(usedLocally + 1); startSolo(); return; }
+    const result = await res.json().catch(() => ({ allowed: true }));
+
+    if (result.allowed === false){
+      // The IP-level count caught up and is ahead of what this browser
+      // remembers — most likely another device/browser on the same
+      // network already used both. Sync local up to match so this browser
+      // stops asking too.
+      setLocalSoloTriesUsed(SOLO_FREE_TRIES);
+      openPaywall('solo');
+      return;
+    }
+
+    const nowUsed = usedLocally + 1;
+    setLocalSoloTriesUsed(nowUsed);
+    if (nowUsed === 1){
+      toast('One free try left', 'Your next solo try will need the ₹499 unlock.', 'warn');
+    } else if (nowUsed >= SOLO_FREE_TRIES){
+      toast('That was your last free try', 'Next time, you\'ll see the ₹499 unlock screen.', 'warn');
+    }
+    startSolo();
+  } catch(e){
+    log('solo-try check failed, letting them in: ' + e.message);
+    setLocalSoloTriesUsed(usedLocally + 1);
+    startSolo();
+  }
 }
 
 /* Phone number doubles as the "have you paid before" check — see the big
@@ -4038,6 +4196,7 @@ document.querySelectorAll('#stageStyleRow .style-seg').forEach(b =>
 
 els.modeSolo.onclick = () => requestEntry('solo');
 els.modeHost.onclick = () => requestEntry('host');
+els.modeDemo.onclick = () => startRoomDemo(); // free, unlimited — never routed through requestEntry()
 els.cancelHost.onclick = () => { try{ peer && peer.destroy(); }catch(e){} peer = null; show('landing'); };
 els.copyBtn.onclick = () => {
   const v = els.inviteLink.value;
@@ -4135,6 +4294,7 @@ const inviteRecipient = hashParams.get('for') === 'sister' ? 'sister' : 'brother
 if (roomId){
   els.modeSolo.style.display = 'none';
   els.modeHost.style.display = 'none';
+  els.modeDemo.style.display = 'none';
   els.modeJoin.style.display = 'flex';
   startGuest(roomId);
 } else {
