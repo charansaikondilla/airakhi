@@ -70,7 +70,7 @@
       "@type": "Question",
       "name": "Is AiRakhi free for Raksha Bandhan?",
       "acceptedAnswer": { "@type": "Answer",
-        "text": "Picking a rakhi style is always free. Trying it on yourself gets 2 free tries; hosting a room to actually tie it with your brother or sister has no free tries. Past that, it's a small one-time unlock per browser, at a ₹499 launch price." }
+        "text": "Picking a rakhi style is always free, and so is the room demo that shows you exactly what a live session looks like. Actually tying it with your brother or sister over live video is a small one-time unlock per browser, at a ₹499 launch price." }
     },
     {
       "@type": "Question",
@@ -690,22 +690,16 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;color:var
       <span id="camPillText">Enable camera &amp; mic</span>
     </button>
     <div class="card">
-      <button class="mode" id="modeSolo" data-featured>
-        <span class="glyph">🪷</span>
-        <span class="body"><b>Try it on myself <span class="pill">No partner needed</span></b>
-        <small>Your camera only. Winds the thread onto your own wrist — the fastest way to see it working.</small></span>
+      <button class="mode" id="modeDemo" data-featured>
+        <span class="glyph">🎬</span>
+        <span class="body"><b>See how it looks together <span class="pill">Free</span></b>
+        <small>What it looks like when your sister ties it for you — one camera, right now, no invite needed.</small></span>
         <span class="chev">›</span>
       </button>
       <button class="mode" id="modeHost">
         <span class="glyph">🧿</span>
-        <span class="body"><b>Create a room — I'm tying</b>
-        <small>Generates one invite link. Sending it to your sister? She ties — you'll show your wrist instead.</small></span>
-        <span class="chev">›</span>
-      </button>
-      <button class="mode" id="modeDemo">
-        <span class="glyph">🎬</span>
-        <span class="body"><b>See the room demo <span class="pill">Free</span></b>
-        <small>What a live room with your brother or sister actually looks like — one camera, right now, no invite needed.</small></span>
+        <span class="body"><b>Tie it together, live</b>
+        <small>The real thing — send one link to your brother or sister and tie the rakhi together over live video.</small></span>
         <span class="chev">›</span>
       </button>
       <div class="mode" id="modeJoin" style="display:none;cursor:default">
@@ -767,7 +761,7 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;color:var
       </details>
       <details>
         <summary>Is AiRakhi free for Raksha Bandhan?</summary>
-        <p>Picking a rakhi style is always free. Trying it on yourself gets 2 free tries; hosting a room to actually tie it with your brother or sister has no free tries. Past that, it's a small one-time unlock per browser, at a ₹499 launch price.</p>
+        <p>Picking a rakhi style is always free, and so is the room demo that shows you exactly what a live session looks like. Actually tying it with your brother or sister over live video is a small one-time unlock per browser, at a ₹499 launch price.</p>
       </details>
       <details>
         <summary>Do I need to download an app to send a rakhi online?</summary>
@@ -1034,7 +1028,7 @@ window.addEventListener('unhandledrejection', e => {
 
 const $ = id => document.getElementById(id);
 const els = {};
-['ambient','viewLanding','viewInvite','viewStage','modeSolo','modeHost','modeDemo','modeJoin','landingNote',
+['ambient','viewLanding','viewInvite','viewStage','modeHost','modeDemo','modeJoin','landingNote',
  'inviteLink','copyBtn','hostWait','cancelHost','inviteTitle','inviteRoleNote','recipientPill','recipientBrother','recipientSister',
  'shareRow','shareWhatsapp','shareNative','hostRetryBtn',
  'stage','stageVideo','shadowCanvas','glCanvas',
@@ -3217,8 +3211,8 @@ async function startRoomDemo(){
   attachStage(localStream, true, true);           // "their" tile, standing in — your own camera
   attachPip(localStream, true);                    // "your" preview tile — same camera, corner thumbnail
   initThree();
-  setHud('<b>This is what a live room looks like.</b>',
-    'Show the back of your wrist to the camera — the small corner video is what your sibling would see of you.');
+  setHud('<b>This is what it looks like when your sister ties it.</b>',
+    'Show the back of your wrist to the camera — the small corner video is what she\'d see of you, live.');
   startTracking();
 }
 
@@ -3891,8 +3885,8 @@ function openPaywall(entryAction){
       els.paywallTitle.textContent = 'Free Tries Used Up';
       els.paywallBody.innerHTML = 'You\'ve used your 2 free solo tries on this network. One-time unlock for this browser — unlimited solo try-on, plus hosting a room to tie with your brother or sister, live. <b>₹499</b> launch price. Already unlocked before? Enter the same phone number — it\'s free, no payment needed.';
     } else {
-      els.paywallTitle.textContent = 'Unlock Room Hosting';
-      els.paywallBody.innerHTML = 'One-time unlock for this browser — hosting a room to tie the rakhi with your brother or sister, live. <b>₹499</b> launch price. Already unlocked before? Enter the same phone number — it\'s free, no payment needed.';
+      els.paywallTitle.textContent = 'Unlock Live Tying';
+      els.paywallBody.innerHTML = 'One-time unlock for this browser — tie the rakhi together with your brother or sister over live video. <b>₹499</b> launch price. Already unlocked before? Enter the same phone number — it\'s free, no payment needed.';
     }
   }
   els.paywall.classList.add('show');
@@ -4194,7 +4188,10 @@ els.styleToggle.onclick = () => {
 document.querySelectorAll('#stageStyleRow .style-seg').forEach(b =>
   b.addEventListener('click', () => els.stageStyleRow.classList.remove('show')));
 
-els.modeSolo.onclick = () => requestEntry('solo');
+// "Try it on myself" is off the landing page for now, by request — the
+// button is gone, but requestEntry('solo')/startSolo()/consumeSoloTry()
+// below are all still intact and untouched, so bringing it back later is
+// just re-adding a #modeSolo button and this one wiring line.
 els.modeHost.onclick = () => requestEntry('host');
 els.modeDemo.onclick = () => startRoomDemo(); // free, unlimited — never routed through requestEntry()
 els.cancelHost.onclick = () => { try{ peer && peer.destroy(); }catch(e){} peer = null; show('landing'); };
@@ -4292,7 +4289,6 @@ const roomId = hashParams.get('room');
 // so an old bookmarked link still works exactly as it always did.
 const inviteRecipient = hashParams.get('for') === 'sister' ? 'sister' : 'brother';
 if (roomId){
-  els.modeSolo.style.display = 'none';
   els.modeHost.style.display = 'none';
   els.modeDemo.style.display = 'none';
   els.modeJoin.style.display = 'flex';
