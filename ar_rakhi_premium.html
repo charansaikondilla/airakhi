@@ -3236,7 +3236,15 @@ function connectHostPeer(attempt){
       toast('Room service error', (err && err.type) || 'unknown', 'bad');
     }
   });
-  peer.on('connection', conn => { dataConn = conn; conn.on('data', onPeerData); });
+  peer.on('connection', conn => {
+    dataConn = conn;
+    conn.on('data', onPeerData);
+    // Covers the case where this data channel finishes opening before the
+    // 'call' event below has set myTieRole — broadcastStyleIfTier() just
+    // no-ops if we're not actually the tier, so firing it here too is safe,
+    // not a second/duplicate risk.
+    conn.on('open', () => broadcastStyleIfTier());
+  });
   peer.on('call', call => {
     // Decided fresh at the moment they actually join, not back when the
     // link was first generated — the Brother/Sister toggle stays live on
@@ -3245,6 +3253,10 @@ function connectHostPeer(attempt){
     els.hostWait.textContent = 'Your ' + recipientNoun() + ' has joined — connecting video…';
     mediaCall = call;
     call.answer(localStream);
+    // Now that myTieRole is authoritative, send our current style if we're
+    // the tier — covers the reverse ordering (this 'call' event landing
+    // before the 'connection' event's own open handler above has fired).
+    broadcastStyleIfTier();
     call.on('stream', remote => {
       if (myTieRole === 'tier') goLive(remote, false);
       else { enterAsReceiver(); attachPip(remote, false); }
@@ -3336,7 +3348,13 @@ function connectGuestPeer(hostId, attempt){
       toast('Call ended', 'Your sibling disconnected.', 'warn');
     });
     dataConn = peer.connect(hostId);
-    dataConn.on('open', () => { DIAG.peer = 'connected'; log('data channel open'); });
+    dataConn.on('open', () => {
+      DIAG.peer = 'connected'; log('data channel open');
+      // myTieRole is already final by this point (set in guestConnect()
+      // before this function runs), so this only actually sends when we're
+      // the guest-as-tier case (recipient === 'sister').
+      broadcastStyleIfTier();
+    });
     dataConn.on('data', onPeerData);
   });
   peer.on('error', err => {
@@ -3401,6 +3419,23 @@ function onPeerData(msg){
     resetRigFor(STYLE);
     setHud('<b>Ready for the next one.</b>', 'Hold your wrist toward the camera.');
     log('peer started another tie — rig reset');
+  }
+  // The tier just picked (or re-sent, on connect) a style — applied
+  // unconditionally on this side regardless of myTieRole, since this
+  // message only ever arrives *from* the tier in the first place; the
+  // receiver has no button that can produce it (selectStyle() blocks that
+  // above), so there's nothing to reconcile, just apply what they chose.
+  if (msg.type === 'style' && VALID_STYLES.includes(msg.style)){
+    if (!sceneReady){
+      STYLE = msg.style;
+      localStorage.setItem('bandhanStyle', msg.style);
+      syncStyleButtons();
+      log('style synced from peer (pre-camera): ' + msg.style);
+    } else {
+      resetRigFor(msg.style);
+      toast('They picked ' + (STYLE_LABEL[msg.style] || msg.style), 'Your view just updated to match.', 'ok');
+      log('style synced from peer: ' + msg.style);
+    }
   }
 }
 
@@ -3705,10 +3740,22 @@ function syncStyleButtons(){
 }
 syncStyleButtons();   // reflect whatever localStorage / the default resolved to, on boot
 
-/* Every style is free to pick — the paywall gates entry (requestEntry()),
-   not the style choice. */
+/* Style choice belongs to whoever is actually tying (myTieRole === 'tier') —
+   traditionally the sister. The receiver (traditionally the brother) sees
+   whatever the tier picks, synced live over the data channel below, but
+   can't change it themselves: two people picking independently is exactly
+   what produced the "I picked Dragon, they see Panda" desync bug, since
+   each side otherwise builds its own local 3D rig from its own choice.
+   Solo mode is always 'tier' (see line ~2591 default + startSolo()), so a
+   lone visitor trying styles on themselves is never blocked here. */
 function selectStyle(styleKey){
+  if (myTieRole === 'receiver'){
+    toast('Set by the person tying it',
+      "You'll see whatever style they choose — style picking happens on their side.", 'warn');
+    return;
+  }
   rebuildRigForStyle(styleKey);
+  broadcastStyleIfTier();
   // Track style selection
   try {
     gtag('event', 'rakhi_style_selected', {
@@ -3717,6 +3764,20 @@ function selectStyle(styleKey){
       'session_id': 'session_' + Math.random().toString(36).substr(2, 9)
     });
   } catch(e) { console.warn('Analytics error:', e); }
+}
+
+/** Sends the current style to the other side of a live room connection, but
+ *  only from the tying side — mirrors tieAgain()'s same "only the tier
+ *  drives the data channel" rule right above. A no-op in solo mode (no
+ *  dataConn ever exists) and silently skipped if the channel isn't open yet;
+ *  the open-handlers below re-call this the moment it is, so a style picked
+ *  before the guest finishes connecting still reaches them. */
+function broadcastStyleIfTier(){
+  if (myTieRole !== 'tier') return;
+  if (dataConn && dataConn.open){
+    try { dataConn.send({ type:'style', style: STYLE }); }
+    catch(e){ log('style sync send failed'); }
+  }
 }
 [els.styleCord, els.stageStyleCord].forEach(b => b && (b.onclick = () => selectStyle('cord')));
 [els.styleFlower, els.stageStyleFlower].forEach(b => b && (b.onclick = () => selectStyle('flower')));
