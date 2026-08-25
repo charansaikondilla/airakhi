@@ -70,7 +70,7 @@
       "@type": "Question",
       "name": "Is AiRakhi free for Raksha Bandhan?",
       "acceptedAnswer": { "@type": "Answer",
-        "text": "Picking a rakhi style is always free. Entering the live tying experience — trying it on yourself or hosting a room for your sibling — is a small one-time unlock per browser, at a ₹101 launch price." }
+        "text": "Picking a rakhi style is always free. Entering the live tying experience — trying it on yourself or hosting a room for your sibling — is a small one-time unlock per browser, at a ₹499 launch price." }
     },
     {
       "@type": "Question",
@@ -760,7 +760,7 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;color:var
       </details>
       <details>
         <summary>Is AiRakhi free for Raksha Bandhan?</summary>
-        <p>Picking a rakhi style is always free. Entering the live tying experience — trying it on yourself or hosting a room for your sibling — is a small one-time unlock per browser, at a ₹101 launch price.</p>
+        <p>Picking a rakhi style is always free. Entering the live tying experience — trying it on yourself or hosting a room for your sibling — is a small one-time unlock per browser, at a ₹499 launch price.</p>
       </details>
       <details>
         <summary>Do I need to download an app to send a rakhi online?</summary>
@@ -945,7 +945,7 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;color:var
     <button class="paywall-close" id="paywallClose" type="button" aria-label="Dismiss">✕</button>
     <div class="paywall-icon">🔒</div>
     <b>Unlock Full Access</b>
-    <p>One-time unlock for this browser — every rakhi style, solo try-on, and hosting a room for your sibling. <s>₹500</s> <b>₹101</b> launch price. Already unlocked before? Enter the same phone number — it's free, no payment needed.</p>
+    <p>One-time unlock for this browser — every rakhi style, solo try-on, and hosting a room for your sibling. <b>₹499</b> launch price. Already unlocked before? Enter the same phone number — it's free, no payment needed.</p>
     <input type="text" id="paywallName" class="paywall-input" placeholder="Your name" autocomplete="name">
     <input type="tel" id="paywallPhone" class="paywall-input" placeholder="10-digit phone number" inputmode="numeric" autocomplete="tel" maxlength="10">
     <input type="text" id="paywallCoupon" class="paywall-input paywall-coupon" placeholder="Coupon code (optional)" autocomplete="off" autocapitalize="characters">
@@ -1230,7 +1230,7 @@ let styleBuilt = null; // which style the live scene was actually built for
       That is a "have you paid before" lookup, NOT phone-ownership
       verification — there is no OTP/SMS step confirming whoever typed the
       number actually owns it. Real phone auth needs an SMS provider and is
-      a bigger feature than a ₹101 seasonal unlock needs.
+      a bigger feature than a ₹499 seasonal unlock needs.
    3. It is not DRM. Signature verification stops someone from *forging* a
       fake payment_id/signature pair client-side and having the app believe
       them — that part is cryptographically solid. It does NOT stop someone
@@ -1238,7 +1238,7 @@ let styleBuilt = null; // which style the live scene was actually built for
       localStorage.setItem('bandhanAppUnlocked','true') by hand. No
       client-side gate on a static site can prevent that; it would need a
       server-checked session on every load, which means real accounts. For
-      a ₹101 seasonal unlock, that tradeoff is normal — most payment/paywall
+      a ₹499 seasonal unlock, that tradeoff is normal — most payment/paywall
       demos and small indie unlocks work exactly this way.
    ═══════════════════════════════════════════════════════════════════════════ */
 function isAppUnlocked(){
@@ -3813,7 +3813,7 @@ function broadcastStyleIfTier(){
    cheaper unlock. Keep the two numbers in sync by hand when the price changes. */
 const PAYMENT_API_BASE = window.BANDHAN_PAYMENT_API_BASE || '';
 const RAZORPAY_KEY_ID  = 'rzp_live_TSaMbFW5DOwdSz'; // public by design — never the secret
-const APP_PRICE_PAISE  = 10100; // ₹101 launch price — must match PRICE_PAISE in create-order.js
+const APP_PRICE_PAISE  = 49900; // ₹499 launch price — must match PRICE_PAISE in create-order.js
 
 let pendingEntryAction = null; // 'solo' | 'host' | null — what to do once unlocked
 let paywallBusy = false;
