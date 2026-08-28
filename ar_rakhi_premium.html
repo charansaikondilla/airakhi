@@ -3237,6 +3237,8 @@ async function startHost(){
     toast('Room service unavailable', 'PeerJS did not load. Solo mode still works offline.', 'bad');
     show('landing'); return;
   }
+  els.hostWait.textContent = 'Setting up a secure relay…';
+  await fetchCloudflareIce(4000);   // make sure this room gets fresh TURN creds
   connectHostPeer(1);
 }
 
@@ -3247,57 +3249,62 @@ function shareMessageText(link){
 /* ── ICE / TURN ────────────────────────────────────────────────────────────
    PeerJS only brokers the introduction between the two browsers. The actual
    audio/video then runs directly peer-to-peer, and getting that path to
-   form — and stay formed — across two home networks or two phones needs
-   ICE servers.
+   form — and stay formed — across two phones needs ICE servers: STUN to
+   discover each side's public address, and a TURN relay to bounce the
+   media through when the two networks can't reach each other directly
+   (both behind carrier-grade NAT — the usual case for two phones on Indian
+   mobile data, and exactly the "connects then drops after 5s" bug).
 
-   STUN alone (below) is enough when at least one side has a permissive
-   NAT — same wifi, most home broadband, many desktops. It is NOT enough
-   when BOTH sides are behind carrier-grade NAT, which is the common case
-   for two phones on Indian mobile data (Jio, Airtel, Vi): there is no
-   direct path to punch, so ICE ends in 'failed' a few seconds in and the
-   call drops. The only fix for that case is a TURN relay.
+   TURN here is Cloudflare's Realtime TURN (free tier). We ask Cloudflare
+   for short-lived credentials at runtime — fresh on every page load and
+   again before every room — so nothing to rotate by hand. The 48-hour
+   set in CF_TURN_FALLBACK is only used if that request can't be made
+   (offline at load, Cloudflare unreachable); regenerate it in the
+   dashboard if it ever expires while the fetch is also down.
 
-   There is no longer any reliable zero-signup public TURN server (OpenRelay,
-   numb, etc. have all shut down). To make cross-network calls bulletproof,
-   add your own — it takes ~2 minutes and no card:
+   Security note: CF_TURN_API_TOKEN sits in this client JS. It can ONLY
+   mint TURN credentials for this one TURN key — it is not an account key.
+   Worst case someone copies it and spends the free relay quota; rotate it
+   in the Cloudflare dashboard if that happens. To hide it entirely, move
+   the fetch into a tiny Cloudflare Worker / Netlify function and point
+   CF_TURN_ENDPOINT at that instead. */
+const CF_TURN_KEY_ID    = 'e364d1e5bd577ad031c664309a3525b9';
+const CF_TURN_API_TOKEN = '29f4367f1a3e5aee96eda67ca46ca7c8d58d487e3d244d58a1fcc72bb6955388';
+const CF_TURN_ENDPOINT  =
+  'https://rtc.live.cloudflare.com/v1/turn/keys/' + CF_TURN_KEY_ID + '/credentials/generate-ice-servers';
 
-     • ExpressTurn  → https://expressturn.com  (free: 1000 GB/mo, static creds)
-     • Metered      → https://dashboard.metered.ca  (free: 50 GB/mo)
-     • Cloudflare   → Realtime/TURN in the Cloudflare dashboard (free tier)
+// Used only when the runtime fetch below can't run. Valid ~48h from when it
+// was generated; harmless once expired (it just yields no relay and we fall
+// back to STUN). Regenerate: POST CF_TURN_ENDPOINT with {"ttl":172800}.
+const CF_TURN_FALLBACK = [
+  { urls: ['stun:stun.cloudflare.com:3478','stun:stun.cloudflare.com:53'] },
+  { urls: [
+      'turn:turn.cloudflare.com:3478?transport=udp',
+      'turn:turn.cloudflare.com:3478?transport=tcp',
+      'turns:turn.cloudflare.com:5349?transport=tcp',
+      'turn:turn.cloudflare.com:53?transport=udp',
+      'turn:turn.cloudflare.com:80?transport=tcp',
+      'turns:turn.cloudflare.com:443?transport=tcp'
+    ],
+    username: 'g09e42058a5a1e4a78c279af39cddd75a0b8f6ffc0b7c1eb726096e04011fa03',
+    credential: '30aa05625ac1a381b12c18c7224945363a61b7facebde568a824561a2a403b3e' }
+];
 
-   Then either:
-     (a) paste the server(s) into TURN_SERVERS just below and redeploy, or
-     (b) with the site already live, set them at runtime with no redeploy —
-         in the browser console on the site:
-           localStorage.airakhiIce = JSON.stringify([
-             { urls: "turn:relay1.expressturn.com:3480",
-               username: "YOUR_USER", credential: "YOUR_PASS" }
-           ])
-         (that value is read below and merged into the ICE list). */
 const STUN_SERVERS = [
   { urls: [
       'stun:stun.l.google.com:19302',
       'stun:stun1.l.google.com:19302',
       'stun:stun2.l.google.com:19302'
   ] },
-  { urls: 'stun:stun.cloudflare.com:3478' },
-  // PeerJS ships its own shared TURN relay and we were unintentionally
-  // dropping it by supplying our own iceServers. It is rate-limited and
-  // not always up, but as a free extra fallback it costs nothing to keep.
+  // PeerJS's own bundled relay — unreliable, but a free extra fallback.
   { urls: 'turn:0.peerjs.com:3478', username: 'peerjs', credential: 'peerjsp' },
   { urls: 'turn:0.peerjs.com:3478?transport=tcp', username: 'peerjs', credential: 'peerjsp' }
 ];
 
-// ▼▼ ADD YOUR TURN SERVER(S) HERE (see the note above) ▼▼
-const TURN_SERVERS = [
-  // { urls: 'turn:relay1.expressturn.com:3480',
-  //   username: 'PASTE_USERNAME', credential: 'PASTE_CREDENTIAL' },
-  // { urls: 'turns:relay1.expressturn.com:5349?transport=tcp',
-  //   username: 'PASTE_USERNAME', credential: 'PASTE_CREDENTIAL' },
-];
-// ▲▲ ------------------------------------------------------ ▲▲
+// Extra manual servers (paste another provider's here if you ever want one).
+const TURN_SERVERS = [];
 
-// Runtime override — lets you fix a live deploy without a rebuild.
+// Runtime override — fix a live deploy with no rebuild:
 // localStorage.airakhiIce  OR  ?ice=<url-encoded JSON array of RTCIceServer>
 function runtimeIceServers(){
   const tryParse = s => { try { const a = JSON.parse(s); return Array.isArray(a) ? a : []; } catch(e){ return []; } };
@@ -3310,24 +3317,64 @@ function runtimeIceServers(){
   return extra;
 }
 
-const _runtimeIce = runtimeIceServers();
-const ICE_SERVERS = STUN_SERVERS.concat(TURN_SERVERS, _runtimeIce);
-// "Reliable TURN" = one YOU added (TURN_SERVERS or the runtime override).
-// The bundled 0.peerjs.com relay in STUN_SERVERS doesn't count — it's
-// rate-limited and frequently returns no relay candidate at all, so we
-// must NOT let its presence suppress the "add a relay / try wifi" guidance.
-const HAS_TURN = TURN_SERVERS.concat(_runtimeIce).some(s => {
-  const u = s && s.urls;
-  return (Array.isArray(u) ? u : [u]).some(x => typeof x === 'string' && /^turns?:/.test(x));
-});
-log('ICE: ' + ICE_SERVERS.length + ' servers, own TURN ' + (HAS_TURN ? 'present' : 'ABSENT (cross-network calls may fail — see TURN_SERVERS)'));
+// Live Cloudflare credentials, refreshed by fetchCloudflareIce(). Starts as
+// the baked-in fallback so a relay is present even before the first fetch
+// returns (or if it never does).
+let cfIce = CF_TURN_FALLBACK.slice();
+let cfIceAt = 0; // ms timestamp of the last successful fetch (0 = never)
 
-// Passed to every `new Peer(...)`. debug:1 = log real errors to the console
-// (silent before, which made "why did the room die" impossible to see).
-const PEER_OPTS = {
-  debug: 1,
-  config: { iceServers: ICE_SERVERS, iceCandidatePoolSize: 4 }
-};
+async function fetchCloudflareIce(maxWaitMs){
+  // Re-use a result that's under ~30 min old — the credentials last far
+  // longer, and a room rarely runs longer than that in one sitting.
+  if (cfIceAt && Date.now() - cfIceAt < 30 * 60 * 1000) return;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), maxWaitMs || 4000);
+  try {
+    const res = await fetch(CF_TURN_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + CF_TURN_API_TOKEN, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ttl: 86400 }),
+      signal: ctrl.signal
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    if (data && Array.isArray(data.iceServers) && data.iceServers.length){
+      cfIce = data.iceServers;
+      cfIceAt = Date.now();
+      log('Cloudflare TURN credentials refreshed');
+    }
+  } catch(e){
+    log('Cloudflare TURN fetch failed (' + (e.message || e) + ') — using last known / fallback');
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Assembled fresh each time a Peer is created, so it always includes the
+// newest Cloudflare credentials fetchCloudflareIce() has obtained.
+function currentIceServers(){
+  return STUN_SERVERS.concat(cfIce, TURN_SERVERS, runtimeIceServers());
+}
+function iceHasTurn(list){
+  return list.some(s => {
+    const u = s && s.urls;
+    return (Array.isArray(u) ? u : [u]).some(x => typeof x === 'string' && /^turns?:/.test(x));
+  });
+}
+// A real relay ships in CF_TURN_FALLBACK, so this is true from the start;
+// it only drops to false if someone strips the Cloudflare config out.
+const HAS_TURN = iceHasTurn(currentIceServers());
+log('ICE ready · TURN ' + (HAS_TURN ? 'present (Cloudflare)' : 'ABSENT'));
+
+// Warm the credentials as soon as the page loads.
+fetchCloudflareIce();
+
+// Built per call so it picks up the freshest Cloudflare credentials.
+// debug:1 = log real errors to the console (silent before, which made
+// "why did the room die" impossible to see).
+function peerOpts(){
+  return { debug: 1, config: { iceServers: currentIceServers(), iceCandidatePoolSize: 4 } };
+}
 
 /* Watches the real RTCPeerConnection under a PeerJS call and tries to keep
    it alive: an ICE restart on 'failed', and a short grace period on
@@ -3400,8 +3447,8 @@ function watchCall(call, onDead, _tries){
 // formed / collapsed and can't be rebuilt from here".
 function noPathHelp(){
   return HAS_TURN
-    ? 'The video connection kept failing even through your relay — double-check the TURN credentials in TURN_SERVERS.'
-    : 'Your two networks can’t reach each other directly (common when both of you are on mobile data). Quickest fix: one of you switch to wifi. Permanent fix: add a free TURN server — see the TURN_SERVERS note in the code.';
+    ? 'The video connection kept failing even through the relay. Check that both of you have a working internet connection and try again — if one of you can switch network (wifi ↔ mobile data), do that.'
+    : 'Your two networks can’t reach each other directly (common when both of you are on mobile data). Quickest fix: one of you switch to wifi.';
 }
 
 function wireBrokerReconnect(p, label){
@@ -3428,7 +3475,7 @@ function connectHostPeer(attempt){
     : 'Reconnecting to the room service… (' + attempt + '/' + ROOM_PEER_MAX_ATTEMPTS + ')';
   DIAG.peer = 'registering… attempt ' + attempt;
   try { peer && peer.destroy(); } catch(e){}
-  peer = new Peer(undefined, PEER_OPTS);
+  peer = new Peer(undefined, peerOpts());
   wireBrokerReconnect(peer, 'host');
   peer.on('open', id => {
     hostRoomId = id;
@@ -3579,6 +3626,8 @@ async function guestConnect(hostId){
   // host waiting for them would. See connectGuestPeer's stream handler.
   if (!HAS.peer){ toast('Room service unavailable', 'PeerJS did not load.', 'bad'); return false; }
   if (peer) return true;                     // already connecting/connected — don't double-create
+  setHud('Connecting…', 'Setting up a secure relay…');
+  await fetchCloudflareIce(4000);            // fresh TURN creds before we dial
   connectGuestPeer(hostId, 1);
   return true;
 }
@@ -3602,7 +3651,7 @@ function connectGuestPeer(hostId, attempt){
   DIAG.peer = 'connecting… attempt ' + attempt;
   guestCallTries = 0; guestLive = false;
   try { peer && peer.destroy(); } catch(e){}
-  peer = new Peer(undefined, PEER_OPTS);
+  peer = new Peer(undefined, peerOpts());
   wireBrokerReconnect(peer, 'guest');
 
   peer.on('open', () => {
