@@ -3241,20 +3241,152 @@ function shareMessageText(link){
   return 'Tie a Rakhi with me, live over video — tap this and let\'s do it together: ' + link;
 }
 
-// The free public PeerJS signaling service this app relies on (see
-// README/PLAN) is explicitly a prototyping service, not a guaranteed-uptime
-// one — it does occasionally drop or time out a first connection attempt.
-// Retrying a few times with backoff, instead of dead-ending on the very
-// first hiccup, is what turns "sometimes it just doesn't work" into
-// "occasionally takes an extra second."
-const ROOM_PEER_MAX_ATTEMPTS = 3;
+/* ── ICE / TURN ────────────────────────────────────────────────────────────
+   PeerJS only brokers the introduction between the two browsers. The actual
+   audio/video then runs directly peer-to-peer, and getting that path to
+   form — and stay formed — across two home networks or two phones needs
+   ICE servers.
+
+   STUN alone (below) is enough when at least one side has a permissive
+   NAT — same wifi, most home broadband, many desktops. It is NOT enough
+   when BOTH sides are behind carrier-grade NAT, which is the common case
+   for two phones on Indian mobile data (Jio, Airtel, Vi): there is no
+   direct path to punch, so ICE ends in 'failed' a few seconds in and the
+   call drops. The only fix for that case is a TURN relay.
+
+   There is no longer any reliable zero-signup public TURN server (OpenRelay,
+   numb, etc. have all shut down). To make cross-network calls bulletproof,
+   add your own — it takes ~2 minutes and no card:
+
+     • ExpressTurn  → https://expressturn.com  (free: 1000 GB/mo, static creds)
+     • Metered      → https://dashboard.metered.ca  (free: 50 GB/mo)
+     • Cloudflare   → Realtime/TURN in the Cloudflare dashboard (free tier)
+
+   Then either:
+     (a) paste the server(s) into TURN_SERVERS just below and redeploy, or
+     (b) with the site already live, set them at runtime with no redeploy —
+         in the browser console on the site:
+           localStorage.airakhiIce = JSON.stringify([
+             { urls: "turn:relay1.expressturn.com:3480",
+               username: "YOUR_USER", credential: "YOUR_PASS" }
+           ])
+         (that value is read below and merged into the ICE list). */
+const STUN_SERVERS = [
+  { urls: [
+      'stun:stun.l.google.com:19302',
+      'stun:stun1.l.google.com:19302',
+      'stun:stun2.l.google.com:19302'
+  ] },
+  { urls: 'stun:stun.cloudflare.com:3478' }
+];
+
+// ▼▼ ADD YOUR TURN SERVER(S) HERE (see the note above) ▼▼
+const TURN_SERVERS = [
+  // { urls: 'turn:relay1.expressturn.com:3480',
+  //   username: 'PASTE_USERNAME', credential: 'PASTE_CREDENTIAL' },
+  // { urls: 'turns:relay1.expressturn.com:5349?transport=tcp',
+  //   username: 'PASTE_USERNAME', credential: 'PASTE_CREDENTIAL' },
+];
+// ▲▲ ------------------------------------------------------ ▲▲
+
+// Runtime override — lets you fix a live deploy without a rebuild.
+// localStorage.airakhiIce  OR  ?ice=<url-encoded JSON array of RTCIceServer>
+function runtimeIceServers(){
+  const tryParse = s => { try { const a = JSON.parse(s); return Array.isArray(a) ? a : []; } catch(e){ return []; } };
+  let extra = [];
+  try { if (localStorage.airakhiIce) extra = extra.concat(tryParse(localStorage.airakhiIce)); } catch(e){}
+  try {
+    const q = new URLSearchParams(location.search).get('ice');
+    if (q) extra = extra.concat(tryParse(decodeURIComponent(q)));
+  } catch(e){}
+  return extra;
+}
+
+const ICE_SERVERS = STUN_SERVERS.concat(TURN_SERVERS, runtimeIceServers());
+const HAS_TURN = ICE_SERVERS.some(s => {
+  const u = s && s.urls;
+  return (Array.isArray(u) ? u : [u]).some(x => typeof x === 'string' && /^turns?:/.test(x));
+});
+log('ICE: ' + ICE_SERVERS.length + ' servers, TURN ' + (HAS_TURN ? 'present' : 'ABSENT (cross-NAT calls may fail)'));
+
+// Passed to every `new Peer(...)`. debug:1 = log real errors to the console
+// (silent before, which made "why did the room die" impossible to see).
+const PEER_OPTS = {
+  debug: 1,
+  config: { iceServers: ICE_SERVERS, iceCandidatePoolSize: 4 }
+};
+
+/* Watches the real RTCPeerConnection under a PeerJS call and tries to keep
+   it alive: an ICE restart on 'failed', and a short grace period on
+   'disconnected' (brief network changes recover on their own) before
+   calling onDead so the caller can rejoin instead of freezing on a stalled
+   frame. This is the piece that turns "it just froze" into either a
+   self-heal or a clean, explained retry. */
+function watchCall(call, onDead, _tries){
+  if (!call) return;
+  const pc = call.peerConnection;
+  if (!pc){
+    // PeerJS may not have built the RTCPeerConnection yet at the exact tick
+    // we call this — retry a few times over the next ~1s, then give up
+    // quietly (the call's own error/close events still cover a real failure).
+    if ((_tries || 0) < 20) setTimeout(() => watchCall(call, onDead, (_tries || 0) + 1), 50);
+    return;
+  }
+  const onChange = () => {
+    const s = pc.iceConnectionState;
+    DIAG.peer = 'media ' + s;
+    log('ice ' + s);
+    if (s === 'failed'){
+      try { pc.restartIce && pc.restartIce(); } catch(e){}
+    }
+    if (s === 'disconnected'){
+      clearTimeout(pc._deadTimer);
+      pc._deadTimer = setTimeout(() => {
+        const now = pc.iceConnectionState;
+        if (now === 'disconnected' || now === 'failed'){
+          log('ice did not recover — declaring call dead');
+          if (typeof onDead === 'function') onDead();
+        }
+      }, 9000);
+    }
+    if (s === 'connected' || s === 'completed'){
+      clearTimeout(pc._deadTimer);
+    }
+  };
+  pc.addEventListener('iceconnectionstatechange', onChange);
+}
+
+/* Broker socket dropped (PeerJS's free cloud does this on idle or any
+   network blip). The Peer keeps its ID, so peer.reconnect() re-attaches it
+   without disturbing a call already in progress — a full re-create would
+   change the host's room ID and break the invite link the guest is
+   holding. Only give up if the Peer was actually destroyed. */
+function wireBrokerReconnect(p, label){
+  p.on('disconnected', () => {
+    DIAG.peer = label + ': broker link lost, reconnecting';
+    log(label + ' peer disconnected from broker; reconnecting');
+    if (!p.destroyed){
+      try { p.reconnect(); }
+      catch(e){ log(label + ' reconnect() failed: ' + e.message); }
+    }
+  });
+}
+
+// The free public PeerJS signaling service this app relies on is explicitly
+// a prototyping service, not a guaranteed-uptime one — it does occasionally
+// drop or time out a first connection attempt. Retrying a few times with
+// backoff, instead of dead-ending on the very first hiccup, is what turns
+// "sometimes it just doesn't work" into "occasionally takes an extra
+// second."
+const ROOM_PEER_MAX_ATTEMPTS = 4;
 function connectHostPeer(attempt){
   els.hostWait.textContent = attempt === 1
     ? 'Camera ready — setting up your room…'
     : 'Reconnecting to the room service… (' + attempt + '/' + ROOM_PEER_MAX_ATTEMPTS + ')';
   DIAG.peer = 'registering… attempt ' + attempt;
   try { peer && peer.destroy(); } catch(e){}
-  peer = new Peer(undefined, { debug:0 });
+  peer = new Peer(undefined, PEER_OPTS);
+  wireBrokerReconnect(peer, 'host');
   peer.on('open', id => {
     hostRoomId = id;
     refreshInviteLink(); // encodes the current Brother/Sister choice into the link — see recipientBrother/Sister.onclick if it's changed after this
@@ -3263,14 +3395,28 @@ function connectHostPeer(attempt){
     log('room open ' + id);
   });
   peer.on('error', err => {
-    DIAG.peer = 'error: ' + (err && err.type);
-    log('host peer error attempt ' + attempt + ': ' + (err && err.type));
-    if (attempt < ROOM_PEER_MAX_ATTEMPTS){
-      setTimeout(() => connectHostPeer(attempt + 1), 1200 * attempt);
+    const t = (err && err.type) || 'unknown';
+    DIAG.peer = 'error: ' + t;
+    log('host peer error attempt ' + attempt + ': ' + t);
+
+    // Room is already open — a late error here is a transient
+    // 'network'/'webrtc'/'peer-unavailable' blip, not a reason to tear down
+    // a working room and invalidate the invite link the guest is holding.
+    // Real socket loss is handled by the 'disconnected' handler
+    // (wireBrokerReconnect) instead.
+    if (hostRoomId){
+      if (t !== 'peer-unavailable') toast('Connection hiccup', 'Keeping your room open…', 'warn');
+      return;
+    }
+
+    // Room never opened. These types can never succeed on a retry.
+    const fatal = (t === 'browser-incompatible' || t === 'ssl-unavailable' || t === 'invalid-key');
+    if (!fatal && attempt < ROOM_PEER_MAX_ATTEMPTS){
+      setTimeout(() => connectHostPeer(attempt + 1), 1000 * attempt);
     } else {
       els.hostWait.innerHTML = '<b>Could not reach the room service.</b> Some networks block this kind of connection — try switching from wifi to mobile data, or the other way round.';
       els.hostRetryBtn.classList.remove('hidden');
-      toast('Room service error', (err && err.type) || 'unknown', 'bad');
+      toast('Room service error', t, 'bad');
     }
   });
   peer.on('connection', conn => {
@@ -3288,8 +3434,15 @@ function connectHostPeer(attempt){
     // this screen the whole time someone might be waiting to connect.
     myTieRole = hostTieRole();
     els.hostWait.textContent = 'Your ' + recipientNoun() + ' has joined — connecting video…';
+    // If they reopened the link, a fresh call lands while the old one is
+    // still half-open — close the stale one so we don't leak it.
+    try { if (mediaCall && mediaCall !== call) mediaCall.close(); } catch(e){}
     mediaCall = call;
     call.answer(localStream);
+    watchCall(call, () => {
+      setHud('<b>The video link dropped.</b>', 'Ask them to reopen the invite link — your room is still open on this side.');
+      toast('Call dropped', 'Waiting for them to rejoin…', 'warn');
+    });
     // Now that myTieRole is authoritative, send our current style if we're
     // the tier — covers the reverse ordering (this 'call' event landing
     // before the 'connection' event's own open handler above has fired).
@@ -3360,54 +3513,125 @@ async function guestConnect(hostId){
   return true;
 }
 
-// Same retry rationale as connectHostPeer — the free PeerJS signaling
-// service can time out a first attempt; retry with backoff before making
-// this someone's dead end.
+// Two separate things can go wrong for a guest, and they need opposite
+// responses:
+//   1. The BROKER is unreachable (network/socket errors before we ever get
+//      an ID). Recreating the whole Peer with backoff is right here.
+//   2. The HOST'S ROOM isn't open yet ('peer-unavailable' when we try to
+//      call). The broker is fine — recreating our Peer would just waste a
+//      second and try the exact same dead call. Re-issue only the CALL,
+//      a few times, giving the host a chance to finish setting up.
+let guestCallTries = 0;
+let guestLive = false;   // has a real remote stream ever arrived this session
+const GUEST_CALL_MAX = 8;
+
 function connectGuestPeer(hostId, attempt){
   setBadge('Connecting');
   setHud(attempt === 1 ? 'Camera ready.' : 'Reconnecting…',
     attempt === 1 ? 'Connecting to the room service…' : 'Attempt ' + attempt + ' of ' + ROOM_PEER_MAX_ATTEMPTS + '…');
   DIAG.peer = 'connecting… attempt ' + attempt;
+  guestCallTries = 0; guestLive = false;
   try { peer && peer.destroy(); } catch(e){}
-  peer = new Peer(undefined, { debug:0 });
+  peer = new Peer(undefined, PEER_OPTS);
+  wireBrokerReconnect(peer, 'guest');
+
   peer.on('open', () => {
     setBadge('Calling');
     setHud('Room service connected.', 'Calling your sibling…');
-    mediaCall = peer.call(hostId, localStream);
-    mediaCall.on('stream', remote => {
-      if (myTieRole === 'tier') goLive(remote, false);
-      else { attachPip(remote, false); setBadge('Live','live');
-        setHud('Hold your wrist toward the camera.', 'They will wind the thread from their side.'); }
-    });
-    mediaCall.on('error', () => setHud('<b>Could not connect.</b>', 'Ask them to resend the link.'));
-    mediaCall.on('close', () => {
-      setHud('<b>They left the call.</b>', 'Ask for a new invite link when they’re ready for another.');
-      toast('Call ended', 'Your sibling disconnected.', 'warn');
-    });
-    dataConn = peer.connect(hostId);
-    dataConn.on('open', () => {
-      DIAG.peer = 'connected'; log('data channel open');
-      // myTieRole is already final by this point (set in guestConnect()
-      // before this function runs), so this only actually sends when we're
-      // the guest-as-tier case (recipient === 'sister').
-      broadcastStyleIfTier();
-    });
-    dataConn.on('data', onPeerData);
+    placeGuestCall(hostId);
   });
+
   peer.on('error', err => {
-    DIAG.peer = 'error: ' + (err && err.type);
-    log('guest peer error attempt ' + attempt + ': ' + (err && err.type));
-    if (attempt < ROOM_PEER_MAX_ATTEMPTS){
-      setTimeout(() => connectGuestPeer(hostId, attempt + 1), 1200 * attempt);
+    const t = (err && err.type) || 'unknown';
+    DIAG.peer = 'error: ' + t;
+    log('guest peer error attempt ' + attempt + ': ' + t);
+
+    // Host's room not open yet — retry just the call, keep the broker link.
+    if (t === 'peer-unavailable'){
+      if (guestCallTries < GUEST_CALL_MAX){
+        guestCallTries++;
+        setBadge('Waiting');
+        setHud('Waiting for your sibling to open the room…',
+          'Attempt ' + guestCallTries + ' of ' + GUEST_CALL_MAX + ' — keep this open.');
+        setTimeout(() => { if (peer && !peer.destroyed) placeGuestCall(hostId); }, 2500);
+      } else {
+        setHud('<b>Your sibling’s room isn’t open.</b>',
+          'Ask them to tap “Create a room” again, then '
+          + '<button class="hud-retry-btn" id="guestRetryBtn" type="button">Try again</button>');
+      }
+      return;
+    }
+
+    // Broker itself unreachable, and we never got an ID — recreate with backoff.
+    const fatal = (t === 'browser-incompatible' || t === 'ssl-unavailable' || t === 'invalid-key');
+    if (!fatal && attempt < ROOM_PEER_MAX_ATTEMPTS){
+      setTimeout(() => connectGuestPeer(hostId, attempt + 1), 1000 * attempt);
     } else {
-      peer = null; // let a tap on the retry button below create a fresh one
+      peer = null; // let the retry button below create a fresh one
       setHud('<b>Could not reach the room service.</b>',
-        'Some networks block this kind of connection.<button class="hud-retry-btn" id="guestRetryBtn" type="button">Try again</button>');
+        'Some networks block this kind of connection — try switching wifi/mobile data. '
+        + '<button class="hud-retry-btn" id="guestRetryBtn" type="button">Try again</button>');
     }
   });
 }
+
+// Issues (or re-issues) the media call + data channel to the host on an
+// already-open Peer. Safe to call more than once — the previous call is
+// closed first — which is what the 'peer-unavailable' retry and the
+// ICE-dead watchdog both lean on.
+function placeGuestCall(hostId){
+  // A deliberate re-dial (retry / ICE-restart) — not the sibling leaving —
+  // so silence the old call's close handler before tearing it down.
+  guestLive = false;
+  try { if (mediaCall) mediaCall.close(); } catch(e){}
+  try { if (dataConn) dataConn.close(); } catch(e){}
+
+  mediaCall = peer.call(hostId, localStream);
+  watchCall(mediaCall, () => {
+    // Media path died and didn't self-heal. The broker link is still up, so
+    // just place the call again rather than rebuilding everything.
+    if (guestCallTries < GUEST_CALL_MAX && peer && !peer.destroyed){
+      guestCallTries++;
+      setBadge('Reconnecting');
+      setHud('Reconnecting the video…', 'Hold tight — attempt ' + guestCallTries + ' of ' + GUEST_CALL_MAX + '.');
+      setTimeout(() => { if (peer && !peer.destroyed) placeGuestCall(hostId); }, 1500);
+    } else {
+      setHud('<b>The video kept dropping.</b>',
+        (HAS_TURN
+          ? 'Ask them to resend the invite link. '
+          : 'This often means both of you are on mobile data — try one of you on wifi. ')
+        + '<button class="hud-retry-btn" id="guestRetryBtn" type="button">Try again</button>');
+    }
+  });
+  mediaCall.on('stream', remote => {
+    guestCallTries = 0; guestLive = true; // a real stream arrived — reset the budget
+    if (myTieRole === 'tier') goLive(remote, false);
+    else { attachPip(remote, false); setBadge('Live','live');
+      setHud('Hold your wrist toward the camera.', 'They will wind the thread from their side.'); }
+  });
+  mediaCall.on('error', () => setHud('<b>Could not connect the video.</b>', 'Retrying…'));
+  mediaCall.on('close', () => {
+    // Only treat this as "they left" once we actually had a live stream; an
+    // early close during setup is just part of a retry, handled above.
+    if (guestLive){
+      setHud('<b>They left the call.</b>', 'Ask for a new invite link when they’re ready for another.');
+      toast('Call ended', 'Your sibling disconnected.', 'warn');
+    }
+  });
+
+  dataConn = peer.connect(hostId);
+  dataConn.on('open', () => {
+    DIAG.peer = 'connected'; log('data channel open');
+    broadcastStyleIfTier();
+  });
+  dataConn.on('data', onPeerData);
+}
+
 els.hud.addEventListener('click', e => {
-  if (e.target && e.target.id === 'guestRetryBtn' && pendingGuestHostId) connectGuestPeer(pendingGuestHostId, 1);
+  if (e.target && e.target.id === 'guestRetryBtn' && pendingGuestHostId){
+    guestCallTries = 0;
+    connectGuestPeer(pendingGuestHostId, 1);
+  }
 });
 
 async function startGuest(hostId){
