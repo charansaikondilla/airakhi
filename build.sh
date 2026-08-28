@@ -59,7 +59,14 @@ touch dist/.nojekyll
 # published artifact must carry it or the custom domain gets dropped on the
 # next deploy. Netlify ignores this file, so shipping it in dist/ is safe
 # for both hosts. Keep it in sync with Settings → Pages → Custom domain.
-printf 'airakhi.online\n' > dist/CNAME
+#
+# Must be the www form: the bare apex was fighting a stale Pages site that
+# still claimed www.airakhi.online, producing an apex<->www 301 loop
+# (ERR_TOO_MANY_REDIRECTS). With www as the canonical Pages domain, GitHub
+# serves www and 301s the apex to it in a single hop. The apex A records
+# (185.199.108-111.153) and the www CNAME -> charansaikondilla.github.io
+# both stay as they are.
+printf 'www.airakhi.online\n' > dist/CNAME
 
 # Netlify reads headers from netlify.toml on a Git-connected deploy, but a
 # drag-and-drop deploy of this folder alone never sees that file — Netlify
