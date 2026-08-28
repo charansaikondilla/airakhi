@@ -54,6 +54,13 @@ fi
 # standard guard against it silently mangling a future asset named that way.
 touch dist/.nojekyll
 
+# Custom domain for the GitHub Pages deploy. With an Actions-based deploy
+# (see deploy-pages.yml) GitHub does not commit a CNAME file for us, so the
+# published artifact must carry it or the custom domain gets dropped on the
+# next deploy. Netlify ignores this file, so shipping it in dist/ is safe
+# for both hosts. Keep it in sync with Settings → Pages → Custom domain.
+printf 'airakhi.online\n' > dist/CNAME
+
 # Netlify reads headers from netlify.toml on a Git-connected deploy, but a
 # drag-and-drop deploy of this folder alone never sees that file — Netlify
 # reads _headers from the published root instead, so the rules ship inside
@@ -74,7 +81,7 @@ touch dist/.nojekyll
 } > dist/_headers
 
 required=(dist/index.html dist/ar_rakhi_premium.html dist/ar_rakhi_link.html
-          dist/assets dist/.nojekyll dist/_headers
+          dist/assets dist/.nojekyll dist/_headers dist/CNAME
           dist/robots.txt dist/sitemap.xml dist/llms.txt)
 for glb in "${GLBS[@]}"; do required+=("dist/$glb"); done
 for f in "${required[@]}"; do
