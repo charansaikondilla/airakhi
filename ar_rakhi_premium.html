@@ -804,6 +804,9 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;color:var
       </button>
     </div>
     <p class="card-sub" id="hostWait" style="margin:14px 0 0">Waiting for them to open the link…</p>
+    <p class="card-sub hidden" id="turnTip" style="margin:8px 0 0;font-size:11px;opacity:.75">
+      Tip: if the video won’t connect, it usually means you’re both on mobile data — have one of you join over wifi.
+    </p>
     <button class="btn btn-ghost hidden" id="hostRetryBtn" type="button">Try again</button>
     <button class="btn btn-ghost" id="cancelHost">Back</button>
   </div>
@@ -1029,7 +1032,7 @@ const $ = id => document.getElementById(id);
 const els = {};
 ['ambient','viewLanding','viewInvite','viewStage','modeHost','modeDemo','modeJoin','landingNote',
  'inviteLink','copyBtn','hostWait','cancelHost','inviteTitle','inviteRoleNote','recipientPill','recipientBrother','recipientSister',
- 'shareRow','shareWhatsapp','shareNative','hostRetryBtn',
+ 'shareRow','shareWhatsapp','shareNative','hostRetryBtn','turnTip',
  'stage','stageVideo','shadowCanvas','glCanvas',
  'fxCanvas','tapLayer','pipVideo','dot','badgeText','ritual','ritualFill','ritualLabel','hud',
  'sizeBadge','sizeLetter','sizeMM','styleCord','styleFlower','styleButterfly','styleSpidey','styleTiger','stylePanda',
@@ -3277,7 +3280,12 @@ const STUN_SERVERS = [
       'stun:stun1.l.google.com:19302',
       'stun:stun2.l.google.com:19302'
   ] },
-  { urls: 'stun:stun.cloudflare.com:3478' }
+  { urls: 'stun:stun.cloudflare.com:3478' },
+  // PeerJS ships its own shared TURN relay and we were unintentionally
+  // dropping it by supplying our own iceServers. It is rate-limited and
+  // not always up, but as a free extra fallback it costs nothing to keep.
+  { urls: 'turn:0.peerjs.com:3478', username: 'peerjs', credential: 'peerjsp' },
+  { urls: 'turn:0.peerjs.com:3478?transport=tcp', username: 'peerjs', credential: 'peerjsp' }
 ];
 
 // ▼▼ ADD YOUR TURN SERVER(S) HERE (see the note above) ▼▼
@@ -3302,12 +3310,17 @@ function runtimeIceServers(){
   return extra;
 }
 
-const ICE_SERVERS = STUN_SERVERS.concat(TURN_SERVERS, runtimeIceServers());
-const HAS_TURN = ICE_SERVERS.some(s => {
+const _runtimeIce = runtimeIceServers();
+const ICE_SERVERS = STUN_SERVERS.concat(TURN_SERVERS, _runtimeIce);
+// "Reliable TURN" = one YOU added (TURN_SERVERS or the runtime override).
+// The bundled 0.peerjs.com relay in STUN_SERVERS doesn't count — it's
+// rate-limited and frequently returns no relay candidate at all, so we
+// must NOT let its presence suppress the "add a relay / try wifi" guidance.
+const HAS_TURN = TURN_SERVERS.concat(_runtimeIce).some(s => {
   const u = s && s.urls;
   return (Array.isArray(u) ? u : [u]).some(x => typeof x === 'string' && /^turns?:/.test(x));
 });
-log('ICE: ' + ICE_SERVERS.length + ' servers, TURN ' + (HAS_TURN ? 'present' : 'ABSENT (cross-NAT calls may fail)'));
+log('ICE: ' + ICE_SERVERS.length + ' servers, own TURN ' + (HAS_TURN ? 'present' : 'ABSENT (cross-network calls may fail — see TURN_SERVERS)'));
 
 // Passed to every `new Peer(...)`. debug:1 = log real errors to the console
 // (silent before, which made "why did the room die" impossible to see).
@@ -3332,25 +3345,47 @@ function watchCall(call, onDead, _tries){
     if ((_tries || 0) < 20) setTimeout(() => watchCall(call, onDead, (_tries || 0) + 1), 50);
     return;
   }
+  let everConnected = false;
+  const fireDead = reason => {
+    if (pc._deadFired) return;
+    pc._deadFired = true;
+    log('call declared dead: ' + reason);
+    if (typeof onDead === 'function') onDead(reason);
+  };
   const onChange = () => {
     const s = pc.iceConnectionState;
     DIAG.peer = 'media ' + s;
     log('ice ' + s);
-    if (s === 'failed'){
-      try { pc.restartIce && pc.restartIce(); } catch(e){}
+
+    if (s === 'connected' || s === 'completed'){
+      everConnected = true;
+      clearTimeout(pc._deadTimer);
+      return;
     }
+
+    if (s === 'failed'){
+      // Never got a single working path. With no relay this just means the
+      // two networks can't reach each other directly — retrying won't help,
+      // so surface it straight away instead of spinning.
+      try { pc.restartIce && pc.restartIce(); } catch(e){}
+      clearTimeout(pc._deadTimer);
+      pc._deadTimer = setTimeout(
+        () => fireDead(everConnected ? 'dropped' : 'no-path'),
+        everConnected ? 2500 : 1200
+      );
+      return;
+    }
+
     if (s === 'disconnected'){
+      // Brief drop — real network changes recover on their own. Give it a
+      // grace window (shorter if we were never solidly connected).
       clearTimeout(pc._deadTimer);
       pc._deadTimer = setTimeout(() => {
         const now = pc.iceConnectionState;
         if (now === 'disconnected' || now === 'failed'){
-          log('ice did not recover — declaring call dead');
-          if (typeof onDead === 'function') onDead();
+          fireDead(everConnected ? 'dropped' : 'no-path');
         }
-      }, 9000);
-    }
-    if (s === 'connected' || s === 'completed'){
-      clearTimeout(pc._deadTimer);
+      }, everConnected ? 9000 : 5000);
     }
   };
   pc.addEventListener('iceconnectionstatechange', onChange);
@@ -3361,6 +3396,14 @@ function watchCall(call, onDead, _tries){
    without disturbing a call already in progress — a full re-create would
    change the host's room ID and break the invite link the guest is
    holding. Only give up if the Peer was actually destroyed. */
+// One honest explanation, reused on both sides, for "the media path never
+// formed / collapsed and can't be rebuilt from here".
+function noPathHelp(){
+  return HAS_TURN
+    ? 'The video connection kept failing even through your relay — double-check the TURN credentials in TURN_SERVERS.'
+    : 'Your two networks can’t reach each other directly (common when both of you are on mobile data). Quickest fix: one of you switch to wifi. Permanent fix: add a free TURN server — see the TURN_SERVERS note in the code.';
+}
+
 function wireBrokerReconnect(p, label){
   p.on('disconnected', () => {
     DIAG.peer = label + ': broker link lost, reconnecting';
@@ -3392,6 +3435,8 @@ function connectHostPeer(attempt){
     refreshInviteLink(); // encodes the current Brother/Sister choice into the link — see recipientBrother/Sister.onclick if it's changed after this
     DIAG.peer = 'room ' + id.slice(0,8);
     els.hostWait.textContent = 'Room ready. Waiting for them to open the link…';
+    // Only nag about wifi when we have no reliable relay to fall back on.
+    if (els.turnTip) els.turnTip.classList.toggle('hidden', HAS_TURN);
     log('room open ' + id);
   });
   peer.on('error', err => {
@@ -3439,25 +3484,50 @@ function connectHostPeer(attempt){
     try { if (mediaCall && mediaCall !== call) mediaCall.close(); } catch(e){}
     mediaCall = call;
     call.answer(localStream);
-    watchCall(call, () => {
-      setHud('<b>The video link dropped.</b>', 'Ask them to reopen the invite link — your room is still open on this side.');
-      toast('Call dropped', 'Waiting for them to rejoin…', 'warn');
+
+    let hostLiveSince = 0;
+    // Put the host back on the invite screen with the room + peer still
+    // alive, so the SAME link keeps working and they just tap it again.
+    const hostBackToWaiting = (msg) => {
+      if (role === 'host' && hostRoomId){
+        try { stopTracking(); } catch(e){}
+        show('invite');
+        els.hostWait.textContent = msg || ('Waiting for your ' + recipientNoun() + ' to rejoin…');
+      }
+    };
+
+    watchCall(call, reason => {
+      if (reason === 'no-path'){
+        toast('Video couldn’t connect', HAS_TURN ? 'Relay failed' : 'Try one of you on wifi', 'bad');
+        hostBackToWaiting(noPathHelp());
+      } else {
+        toast('Call dropped', 'Waiting for them to rejoin…', 'warn');
+        hostBackToWaiting();
+      }
     });
+
     // Now that myTieRole is authoritative, send our current style if we're
     // the tier — covers the reverse ordering (this 'call' event landing
     // before the 'connection' event's own open handler above has fired).
     broadcastStyleIfTier();
     call.on('stream', remote => {
+      hostLiveSince = Date.now();
       if (myTieRole === 'tier') goLive(remote, false);
       else { enterAsReceiver(); attachPip(remote, false); }
     });
-    call.on('error', () => setHud('<b>The video link dropped.</b>', 'Ask them to reopen the invite link.'));
-    // Fires when they hang up on their end too — including via their own
-    // "Tie for someone else" — so this side never just freezes on a dead
-    // frame with no explanation.
+    call.on('error', () => hostBackToWaiting(noPathHelp()));
+    // Fires when they hang up on their end, or when the connection died.
     call.on('close', () => {
-      setHud('<b>They left the call.</b>', 'Press “Leave” whenever you’re ready, or send a fresh invite link.');
-      toast('Call ended', 'Your ' + recipientNoun() + ' disconnected.', 'warn');
+      const pc = call.peerConnection;
+      if (pc && pc._deadFired) return; // watchCall already handled + messaged
+      const wasLiveLong = hostLiveSince && (Date.now() - hostLiveSince > 12000);
+      if (wasLiveLong){
+        toast('Call ended', 'Your ' + recipientNoun() + ' disconnected.', 'warn');
+        hostBackToWaiting('Send a fresh invite link whenever you’re ready.');
+      } else {
+        toast('Video didn’t hold', HAS_TURN ? 'Relay issue' : 'Try one of you on wifi', 'bad');
+        hostBackToWaiting(noPathHelp());
+      }
     });
   });
 }
@@ -3587,9 +3657,18 @@ function placeGuestCall(hostId){
   try { if (dataConn) dataConn.close(); } catch(e){}
 
   mediaCall = peer.call(hostId, localStream);
-  watchCall(mediaCall, () => {
-    // Media path died and didn't self-heal. The broker link is still up, so
-    // just place the call again rather than rebuilding everything.
+  watchCall(mediaCall, reason => {
+    // 'no-path' = ICE never found ANY working route. Retrying the exact same
+    // call over the exact same two networks can't fix that, so don't burn
+    // through 8 attempts — say what's wrong once.
+    if (reason === 'no-path'){
+      setBadge('No route');
+      setHud('<b>Couldn’t connect the video.</b>',
+        noPathHelp() + ' <button class="hud-retry-btn" id="guestRetryBtn" type="button">Try again</button>');
+      return;
+    }
+    // 'dropped' = we WERE connected and it fell over — worth re-dialling on
+    // the still-open broker link.
     if (guestCallTries < GUEST_CALL_MAX && peer && !peer.destroyed){
       guestCallTries++;
       setBadge('Reconnecting');
@@ -3597,10 +3676,7 @@ function placeGuestCall(hostId){
       setTimeout(() => { if (peer && !peer.destroyed) placeGuestCall(hostId); }, 1500);
     } else {
       setHud('<b>The video kept dropping.</b>',
-        (HAS_TURN
-          ? 'Ask them to resend the invite link. '
-          : 'This often means both of you are on mobile data — try one of you on wifi. ')
-        + '<button class="hud-retry-btn" id="guestRetryBtn" type="button">Try again</button>');
+        noPathHelp() + ' <button class="hud-retry-btn" id="guestRetryBtn" type="button">Try again</button>');
     }
   });
   mediaCall.on('stream', remote => {
