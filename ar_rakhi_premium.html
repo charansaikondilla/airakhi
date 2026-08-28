@@ -70,7 +70,7 @@
       "@type": "Question",
       "name": "Is AiRakhi free for Raksha Bandhan?",
       "acceptedAnswer": { "@type": "Answer",
-        "text": "Picking a rakhi style is always free, and so is the room demo that shows you exactly what a live session looks like. Actually tying it with your brother or sister over live video is a small one-time unlock per browser, at a ₹499 launch price." }
+        "text": "Yes — AiRakhi is completely free for Raksha Bandhan. Picking a rakhi style, the room demo, hosting a live room, and tying the rakhi with your brother or sister over live video are all free, with no payment or unlock." }
     },
     {
       "@type": "Question",
@@ -761,7 +761,7 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;color:var
       </details>
       <details>
         <summary>Is AiRakhi free for Raksha Bandhan?</summary>
-        <p>Picking a rakhi style is always free, and so is the room demo that shows you exactly what a live session looks like. Actually tying it with your brother or sister over live video is a small one-time unlock per browser, at a ₹499 launch price.</p>
+        <p>Yes — AiRakhi is completely free for Raksha Bandhan. Picking a rakhi style, the room demo, hosting a live room, and tying the rakhi with your brother or sister over live video are all free, with no payment or unlock.</p>
       </details>
       <details>
         <summary>Do I need to download an app to send a rakhi online?</summary>
@@ -986,7 +986,6 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;color:var
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
-<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 
 <script>
 "use strict";
@@ -1248,7 +1247,10 @@ let styleBuilt = null; // which style the live scene was actually built for
       demos and small indie unlocks work exactly this way.
    ═══════════════════════════════════════════════════════════════════════════ */
 function isAppUnlocked(){
-  return localStorage.getItem('bandhanAppUnlocked') === 'true';
+  // Paywall removed — every feature (solo try-on and hosting a live room)
+  // is free for everyone now. Kept as a function so the call sites below
+  // don't need to change; it just always says "yes".
+  return true;
 }
 function markAppUnlocked(){
   try { localStorage.setItem('bandhanAppUnlocked', 'true'); } catch(e){}

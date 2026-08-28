@@ -17,6 +17,8 @@ cd "$(dirname "$0")"
 # here is the only edit needed to ship it.
 GLBS=(rakhi-1.glb rakhi-2.glb butterfly-rakhi.glb
       spidey-rakhi.glb tiger-rakhi.glb panda-rakhi.glb
+      dragon-rakhi.glb legacy-rakhi.glb paradise-rakhi.glb
+      signature-rakhi.glb warrior-rakhi.glb
       object_0.glb)
 
 rm -rf dist
@@ -27,6 +29,13 @@ mkdir -p dist
 cp ar_rakhi_premium.html dist/index.html
 cp ar_rakhi_premium.html dist/ar_rakhi_premium.html
 cp ar_rakhi_link.html dist/ar_rakhi_link.html
+
+# SEO/AEO/GEO: crawler + answer-engine discovery files. robots.txt points at
+# sitemap.xml; llms.txt is the emerging llmstxt.org convention some AI
+# crawlers (ChatGPT, Perplexity) read directly for a concise site summary.
+cp robots.txt dist/robots.txt
+cp sitemap.xml dist/sitemap.xml
+cp llms.txt dist/llms.txt
 
 cp "${GLBS[@]}" dist/
 
@@ -65,7 +74,8 @@ touch dist/.nojekyll
 } > dist/_headers
 
 required=(dist/index.html dist/ar_rakhi_premium.html dist/ar_rakhi_link.html
-          dist/assets dist/.nojekyll dist/_headers)
+          dist/assets dist/.nojekyll dist/_headers
+          dist/robots.txt dist/sitemap.xml dist/llms.txt)
 for glb in "${GLBS[@]}"; do required+=("dist/$glb"); done
 for f in "${required[@]}"; do
   if [ ! -e "$f" ]; then

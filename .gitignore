@@ -13,7 +13,11 @@ assets/error-of fullscreen.png
 dist/
 dist.zip
 
-# Razorpay secret key lives here for local dev (server/.env.example is the
-# committed template) — must never reach the repo.
-server/.env
-server/node_modules/
+# Razorpay secret key for local `netlify dev` testing (see
+# netlify/functions/README-PAYMENTS.md) — must never reach the repo.
+.env
+.netlify/
+
+# Installed from package.json by Netlify's own build (and by anyone else
+# running npm install) — never committed source.
+node_modules/
